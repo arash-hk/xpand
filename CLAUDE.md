@@ -19,11 +19,14 @@ Next.js 16 App Router (Cache Components ON — read `node_modules/next/dist/docs
 - Every change to invoices, payments or late fees writes an `AuditLog` row.
 
 ## Business decisions (from the XPand manager)
-- Invoices issued on the last day of the month for the next month; due in 7 days; VAT 10%; billed to a person (no Moadian e-invoice); bilingual FA/EN PDF with XPand branding.
+- Invoice drafts are created on the 1st of each month for that same month (decision 2026-11-29, replaces "last day of the month for the next month"); due in 7 days; VAT 10%; billed to a person (no Moadian e-invoice); bilingual FA/EN PDF with XPand branding.
 - Late fee 1% per day on the same invoice. NOT in members' contracts yet → `Branch.lateFeeEnabled` defaults to false (seed turns it on for the demo).
 - ~50 people on shared/dedicated desks + ~50 people in 20 private offices. Meeting room: 900,000 toman/hour, no free quota; outside guests can request too.
 - Payments: mostly bank transfer today → manual entry + member-reported receipts with admin confirmation first; gateway later. Snapshot the free-market USD rate on every payment.
 - Roles: MEMBER, COMPANY_ADMIN (brand manager), BRANCH_ADMIN, SUPER_ADMIN (all branches).
+
+## Workflow (user rule)
+After every feature: tick it in the feature list and make a git commit. If the build differs from the feature list, add a note under that item. Never add or remove feature-list items or change its structure.
 
 ## Commands
 `npm run db:up` (docker Postgres) · `npm run db:migrate` · `npm run db:seed` (wipes + recreates demo data relative to today) · `npm run dev` · `npm run build` · `npm run lint`
