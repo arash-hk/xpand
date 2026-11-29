@@ -51,3 +51,16 @@ export function jalaliYear(d: Date): number {
 }
 
 export const fullName = (u: { firstName: string; lastName: string }) => `${u.firstName} ${u.lastName}`;
+
+/** "۱۸۴ میلیون" / "۲٫۵ میلیارد" — rounded toman for cards and badges. */
+export function formatTomanShort(rial: bigint): string {
+  const toman = Number(rial / 10n);
+  const fmt = (n: number) => n.toLocaleString("fa-IR", { maximumFractionDigits: 1 });
+  if (toman >= 1e9) return `${fmt(toman / 1e9)} میلیارد`;
+  if (toman >= 1e6) return `${fmt(toman / 1e6)} میلیون`;
+  if (toman >= 1e3) return `${fmt(toman / 1e3)} هزار`;
+  return fmt(toman);
+}
+
+/** "09120000150" → "0912 000 0150" */
+export const formatMobile = (m: string) => (m.length === 11 ? `${m.slice(0, 4)} ${m.slice(4, 7)} ${m.slice(7)}` : m);

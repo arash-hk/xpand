@@ -36,7 +36,7 @@ async function Settings({ searchParams }: { searchParams: PageProps<"/admin/sett
       {branches.length > 1 && (
         <div className="mb-4 flex flex-wrap gap-2 text-sm">
           {branches.map((x) => (
-            <Link key={x.id} href={`/admin/settings?branch=${x.id}`} className={`rounded-xl px-3 py-1 ${x.id === b.id ? "bg-brand-600 text-white" : "bg-white text-brand-600"}`}>
+            <Link key={x.id} href={`/admin/settings?branch=${x.id}`} className={`rounded-xl px-3 py-1 ${x.id === b.id ? "bg-brand-600 text-white" : "bg-surface text-brand-600"}`}>
               {x.name}
             </Link>
           ))}
@@ -45,7 +45,7 @@ async function Settings({ searchParams }: { searchParams: PageProps<"/admin/sett
       {/* key: switching branch remounts the form with that branch's values */}
       <ActionForm key={b.id} action={saveBranch.bind(null, b.id)} submitLabel="ذخیره تنظیمات" className="grid gap-6">
         <Card>
-          <h2 className="mb-4 font-semibold text-brand-700">مشخصات</h2>
+          <h2 className="mb-4 text-base font-bold text-ink">مشخصات</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <Input label="نام شعبه" name="name" defaultValue={b.name} />
             <Input label="نام انگلیسی (روی فاکتور)" name="nameEn" defaultValue={b.nameEn ?? ""} {...ltr} />
@@ -56,7 +56,7 @@ async function Settings({ searchParams }: { searchParams: PageProps<"/admin/sett
         </Card>
 
         <Card>
-          <h2 className="mb-4 font-semibold text-brand-700">فاکتور و حساب بانکی</h2>
+          <h2 className="mb-4 text-base font-bold text-ink">فاکتور و حساب بانکی</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <Input label="صادرکننده‌ی فاکتور" name="issuerName" defaultValue={b.issuerName ?? ""} hint="نام شخص حقوقی روی فاکتور" />
             <Input label="بانک" name="bankName" defaultValue={b.bankName ?? ""} />
@@ -71,8 +71,8 @@ async function Settings({ searchParams }: { searchParams: PageProps<"/admin/sett
         </Card>
 
         <Card>
-          <h2 className="mb-1 font-semibold text-brand-700">جریمه‌ی دیرکرد</h2>
-          <p className="mb-4 text-xs text-amber-800">تا وقتی بند جریمه در قرارداد اعضا نیامده، خاموش بماند.</p>
+          <h2 className="mb-1 text-base font-bold text-ink">جریمه‌ی دیرکرد</h2>
+          <p className="mb-4 text-xs text-warning">تا وقتی بند جریمه در قرارداد اعضا نیامده، خاموش بماند.</p>
           <div className="grid gap-4 sm:grid-cols-2">
             <Checkbox label="جریمه فعال است" name="lateFeeEnabled" defaultChecked={b.lateFeeEnabled} />
             <Input label="جریمه‌ی روزانه (درصد)" name="lateFeeDailyPercent" defaultValue={String(b.lateFeeDailyBp / 100)} inputMode="decimal" {...ltr} hint="۱ یعنی روزی ۱٪ مانده‌ی فاکتور" />
@@ -82,7 +82,7 @@ async function Settings({ searchParams }: { searchParams: PageProps<"/admin/sett
         </Card>
 
         <Card>
-          <h2 className="mb-4 font-semibold text-brand-700">اتاق جلسات</h2>
+          <h2 className="mb-4 text-base font-bold text-ink">اتاق جلسات</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <MoneyInput label="نرخ ساعتی پیش‌فرض" name="meetingRoomHourly" rial={b.meetingRoomHourly} hint="برای عضو و مهمان؛ هر اتاق می‌تواند نرخ خودش را داشته باشد" />
           </div>

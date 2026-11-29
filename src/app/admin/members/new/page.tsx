@@ -1,14 +1,15 @@
 import { Suspense } from "react";
+import { FormSkeleton } from "@/components/skeleton";
 import { requireAdmin } from "@/lib/auth";
-import { Card, Loading, PageHeader } from "@/components/ui";
+import { Card, PageHeader } from "@/components/ui";
 import { MemberForm } from "../member-form";
 
 export default function NewMemberPage() {
   return (
     <>
-      <PageHeader title="عضو جدید" sub="بعد از ثبت، می‌توانید برایش قرارداد فضا بسازید." />
+      <PageHeader title="عضو جدید" crumbs={[{ href: "/admin/members", label: "اعضا" }]} sub="بعد از ثبت، می‌توانید برایش قرارداد فضا بسازید." />
       <Card>
-        <Suspense fallback={<Loading />}>
+        <Suspense fallback={<FormSkeleton bare />}>
           <Form />
         </Suspense>
       </Card>

@@ -29,11 +29,11 @@ async function Logs() {
   });
 
   return (
-    <Card>
+    <Card flush>
       <Table head={["زمان", "گیرنده", "نوع", "متن", "وضعیت"]} empty={logs.length === 0}>
         {logs.map((l) => (
-          <tr key={l.id} className="border-t border-brand-50 align-top">
-            <td className="py-2 text-xs whitespace-nowrap">
+          <tr key={l.id} className="align-top">
+            <td className="text-xs whitespace-nowrap">
               {formatJalali(l.createdAt)} {time.format(l.createdAt)}
             </td>
             <td dir="ltr" className="text-right font-mono text-xs">

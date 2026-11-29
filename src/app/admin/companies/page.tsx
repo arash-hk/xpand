@@ -1,16 +1,18 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { Plus } from "lucide-react";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { branchScope, requireAdmin } from "@/lib/auth";
 import { fullName } from "@/lib/format";
-import { Card, LinkButton, Loading, PageHeader, Table, btnGhostCls, fa, inputCls } from "@/components/ui";
+import { Card, Code, LinkButton, Loading, PageHeader, Table, Toolbar, fa } from "@/components/ui";
+import { SearchBox } from "@/components/search-box";
 import { one } from "@/components/pager";
 
 export default function CompaniesPage(props: PageProps<"/admin/companies">) {
   return (
     <>
-      <PageHeader title="برندها" action={<LinkButton href="/admin/companies/new">برند جدید</LinkButton>} />
+      <PageHeader title="برندها" action={<LinkButton href="/admin/companies/new" icon={<Plus />}>برند جدید</LinkButton>} />
       <Suspense fallback={<Loading />}>
         <Companies searchParams={props.searchParams} />
       </Suspense>
@@ -36,24 +38,24 @@ async function Companies({ searchParams }: { searchParams: PageProps<"/admin/com
   });
 
   return (
-    <Card>
-      <form className="mb-4 flex gap-2" role="search">
-        <input name="q" defaultValue={q} placeholder="جستجوی برند" className={`${inputCls} max-w-xs`} />
-        <button className={btnGhostCls}>جستجو</button>
-      </form>
+    <Card flush>
+      <Toolbar>
+        <SearchBox q={q} placeholder="جستجوی برند یا نام حقوقی" />
+        <span className="ms-auto text-xs text-ink-3">{fa(companies.length)} برند</span>
+      </Toolbar>
       <Table head={["برند", "نام حقوقی", "مدیر", "اعضا", "فضا"]} empty={companies.length === 0}>
         {companies.map((c) => (
-          <tr key={c.id} className="border-t border-brand-50">
-            <td className="py-2">
-              <Link href={`/admin/companies/${c.id}`} className="font-medium text-brand-700 hover:underline">
+          <tr key={c.id}>
+            <td>
+              <Link href={`/admin/companies/${c.id}`} className="font-medium text-ink hover:underline">
                 {c.brandName}
               </Link>
             </td>
             <td>{c.legalName ?? "—"}</td>
             <td>{c.manager ? fullName(c.manager) : "—"}</td>
             <td>{fa(c._count.members)}</td>
-            <td dir="ltr" className="text-right text-xs">
-              {c.contracts.map((k) => k.space.code).join("، ") || "—"}
+            <td>
+              <div className="flex flex-wrap gap-1">{c.contracts.length ? c.contracts.map((k) => <Code key={k.id}>{k.space.code}</Code>) : "—"}</div>
             </td>
           </tr>
         ))}

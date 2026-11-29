@@ -2,13 +2,15 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { branchScope, requireAdmin } from "@/lib/auth";
-import { formatJalali, formatMoney, fullName } from "@/lib/format";
+import { formatJalali, formatMoney, formatTomanShort, fullName } from "@/lib/format";
+import { CalendarClock, ClipboardCheck, UserCheck, Wallet } from "lucide-react";
 import { daysFromNow } from "@/lib/jalali";
-import { Card, Loading, PageHeader, Table, fa } from "@/components/ui";
+import { Card, Code, PageHeader, StatCard, Table, fa } from "@/components/ui";
+import { StatsSkeleton, TableSkeleton } from "@/components/skeleton";
 
 export default function AdminHome() {
   return (
-    <Suspense fallback={<Loading />}>
+    <Suspense fallback={<><StatsSkeleton /><div className="mt-6"><TableSkeleton rows={6} /></div></>}>
       <Overview />
     </Suspense>
   );
@@ -27,43 +29,25 @@ async function Overview() {
   ]);
   const overdueSum = overdue.reduce((s, i) => s + (i.total - i.paidAmount), 0n);
 
-  const cards = [
-    { label: "اعضای فعال", value: fa(members), href: "/admin/members" },
-    { label: "فاکتورهای معوق", value: fa(overdue.length), sub: formatMoney(overdueSum) },
-    { label: "پیش‌نویس در انتظار تأیید", value: fa(drafts) },
-    { label: "پرداخت در انتظار تأیید", value: fa(pendingPayments) },
-    { label: "قرارداد رو به پایان (۳۰ روز)", value: fa(ending), href: "/admin/contracts?filter=ending" },
-  ];
+  const debtors = new Set(overdue.map((i) => i.userId)).size;
 
   return (
     <>
-      <PageHeader title="داشبورد" sub="نمای کلی شعبه" />
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-        {cards.map((c) => {
-          const body = (
-            <>
-              <div className="text-xs text-brand-500">{c.label}</div>
-              <div className="mt-2 text-2xl font-bold text-brand-700">{c.value}</div>
-              {c.sub && <div className="mt-1 text-xs text-brand-400">{c.sub}</div>}
-            </>
-          );
-          return c.href ? (
-            <Link key={c.label} href={c.href} className="rounded-2xl border border-brand-100 bg-white p-4 shadow-sm hover:border-brand-300">
-              {body}
-            </Link>
-          ) : (
-            <Card key={c.label}>{body}</Card>
-          );
-        })}
+      <PageHeader title="داشبورد" sub="نمای کلی امروز شعبه" />
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard label="اعضای فعال" value={fa(members)} unit="نفر" icon={<UserCheck />} href="/admin/members" />
+        <StatCard label="مطالبات معوق" value={formatTomanShort(overdueSum)} unit="تومان" note={`${fa(overdue.length)} فاکتور · ${fa(debtors)} عضو`} noteTone="red" icon={<Wallet />} iconTone="red" href="/admin/members?status=debtor" />
+        <StatCard label="در انتظار تأیید" value={fa(drafts + pendingPayments)} unit="مورد" note={`${fa(drafts)} پیش‌نویس · ${fa(pendingPayments)} پرداخت`} noteTone="amber" icon={<ClipboardCheck />} iconTone="amber" />
+        <StatCard label="قرارداد رو به پایان" value={fa(ending)} unit="قرارداد" note="۳۰ روز آینده" noteTone="amber" icon={<CalendarClock />} iconTone="copper" href="/admin/contracts?filter=ending" />
       </div>
 
-      <Card className="mt-8">
-        <h2 className="mb-3 font-semibold text-brand-700">معوقات</h2>
+      <Card flush className="mt-6">
+        <h2 className="px-5 pt-5 pb-4 text-base font-bold text-ink">فاکتورهای معوق</h2>
         <Table head={["شماره فاکتور", "عضو", "سررسید", "مانده", "جریمه"]} empty={overdue.length === 0}>
           {overdue.map((i) => (
-            <tr key={i.id} className="border-t border-brand-50">
-              <td className="py-2 font-mono text-xs" dir="ltr">
-                {i.number}
+            <tr key={i.id}>
+              <td>
+                <Code>{i.number}</Code>
               </td>
               <td>
                 <Link href={`/admin/members/${i.userId}`} className="hover:underline">
@@ -71,8 +55,8 @@ async function Overview() {
                 </Link>
               </td>
               <td>{i.dueDate ? formatJalali(i.dueDate) : "—"}</td>
-              <td>{formatMoney(i.total - i.paidAmount)}</td>
-              <td className="text-red-700">{formatMoney(i.lateFeeAmount)}</td>
+              <td className="tabular font-medium">{formatMoney(i.total - i.paidAmount)}</td>
+              <td className="tabular text-danger">{formatMoney(i.lateFeeAmount)}</td>
             </tr>
           ))}
         </Table>

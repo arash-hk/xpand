@@ -1,17 +1,18 @@
 "use client";
 import { useActionState } from "react";
 import { loginAction, type LoginState } from "./actions";
-import { btnCls, btnGhostCls, inputCls } from "@/components/styles";
+import { CircleAlert, CircleCheck, LoaderCircle } from "lucide-react";
+import { buttonCls, inputCls } from "@/components/styles";
 
 export function LoginForm({ demo }: { demo: boolean }) {
   const [state, action, pending] = useActionState<LoginState, FormData>(loginAction, { step: "mobile" });
 
   return (
-    <form action={action} className="space-y-4" noValidate>
+    <form action={action} className="space-y-5" noValidate>
       {state.step === "mobile" ? (
         <>
           <label className="block text-sm" htmlFor="mobile">
-            <span className="mb-1 block text-brand-600">شماره موبایل</span>
+            <span className="mb-1.5 block text-sm font-medium text-ink-2">شماره موبایل</span>
             <input
               id="mobile"
               name="mobile"
@@ -20,22 +21,23 @@ export function LoginForm({ demo }: { demo: boolean }) {
               dir="ltr"
               placeholder="09xxxxxxxxx"
               defaultValue={state.mobile}
-              className={`${inputCls} text-left`}
+              className={`${inputCls} h-12 text-left text-base tracking-wide`}
               autoFocus
             />
           </label>
-          <button name="intent" value="send" className={`${btnCls} w-full`} disabled={pending}>
+          <button name="intent" value="send" className={`${buttonCls("primary")} h-12 w-full`} disabled={pending}>
+            {pending && <LoaderCircle className="animate-spin" />}
             {pending ? "در حال ارسال…" : "دریافت کد ورود"}
           </button>
         </>
       ) : (
         <>
           <input type="hidden" name="mobile" value={state.mobile} />
-          <p className="text-sm text-brand-500">
+          <p className="text-sm text-ink-2">
             کد ارسال‌شده به <span dir="ltr">{state.mobile}</span> را وارد کنید.
           </p>
           <label className="block text-sm" htmlFor="code">
-            <span className="mb-1 block text-brand-600">کد ۵ رقمی</span>
+            <span className="mb-1.5 block text-sm font-medium text-ink-2">کد ۵ رقمی</span>
             <input
               id="code"
               name="code"
@@ -43,27 +45,36 @@ export function LoginForm({ demo }: { demo: boolean }) {
               autoComplete="one-time-code"
               dir="ltr"
               maxLength={5}
-              className={`${inputCls} text-center text-lg tracking-[0.5em]`}
+              className={`${inputCls} h-14 text-center text-2xl font-bold tracking-[0.6em]`}
               autoFocus
             />
           </label>
-          <button name="intent" value="verify" className={`${btnCls} w-full`} disabled={pending}>
+          <button name="intent" value="verify" className={`${buttonCls("primary")} h-12 w-full`} disabled={pending}>
+            {pending && <LoaderCircle className="animate-spin" />}
             {pending ? "در حال بررسی…" : "ورود"}
           </button>
           <div className="flex gap-2">
-            <button name="intent" value="resend" className={`${btnGhostCls} flex-1`} disabled={pending}>
+            <button name="intent" value="resend" className={`${buttonCls("ghost")} flex-1`} disabled={pending}>
               ارسال دوباره
             </button>
-            <button type="button" className={`${btnGhostCls} flex-1`} onClick={() => window.location.reload()}>
+            <button type="button" className={`${buttonCls("ghost")} flex-1`} onClick={() => window.location.reload()}>
               تغییر شماره
             </button>
           </div>
         </>
       )}
-      {state.info && !state.error && <p className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700">{state.info}</p>}
-      {state.error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700" role="alert">{state.error}</p>}
+      {state.info && !state.error && (
+        <p role="status" className="flex items-center gap-2 rounded-control bg-success-bg px-3 py-2.5 text-sm text-success">
+          <CircleCheck className="size-4 shrink-0" /> {state.info}
+        </p>
+      )}
+      {state.error && (
+        <p role="alert" className="flex items-center gap-2 rounded-control bg-danger-bg px-3 py-2.5 text-sm text-danger">
+          <CircleAlert className="size-4 shrink-0" /> {state.error}
+        </p>
+      )}
       {demo && (
-        <p className="rounded-xl bg-brand-50 p-3 text-xs leading-6 text-brand-600">
+        <p className="rounded-control border border-dashed border-line-strong bg-subtle p-3 text-xs leading-6 text-ink-2">
           حالت دمو: پیامک واقعی ارسال نمی‌شود. کد در صفحه‌ی «پیامک‌ها»ی ادمین و ترمینال سرور دیده می‌شود.
           <br />
           سوپر ادمین <span dir="ltr">09120000000</span> · ادمین شعبه <span dir="ltr">09120000001</span>

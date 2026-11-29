@@ -35,12 +35,12 @@ async function Home() {
     <>
       <PageHeader title={`سلام ${me.firstName}`} sub={company ? `برند ${company.brandName}${isManager ? " · مدیر برند" : ""}` : "عضو اکسپند"} />
 
-      <Card>
-        <h2 className="mb-3 font-semibold text-brand-700">فضای من</h2>
+      <Card flush>
+        <h2 className="px-5 pt-5 pb-4 text-base font-bold text-ink">فضای من</h2>
         <Table head={["فضا", "نوع", "از", "تا", "ماهانه"]} empty={contracts.length === 0}>
           {contracts.map((c) => (
-            <tr key={c.id} className="border-t border-brand-50">
-              <td className="py-2" dir="ltr">
+            <tr key={c.id}>
+              <td dir="ltr">
                 {c.space.code}
               </td>
               <td>{spaceTypeLabel[c.space.type]}</td>
@@ -54,12 +54,12 @@ async function Home() {
       </Card>
 
       {isManager && (
-        <Card className="mt-6">
-          <h2 className="mb-3 font-semibold text-brand-700">اعضای برند</h2>
+        <Card flush className="mt-6">
+          <h2 className="px-5 pt-5 pb-4 text-base font-bold text-ink">اعضای برند</h2>
           <Table head={["نام", "موبایل", ""]} empty={members.length === 0}>
             {members.map((m) => (
-              <tr key={m.id} className="border-t border-brand-50">
-                <td className="py-2">{fullName(m)}</td>
+              <tr key={m.id}>
+                <td>{fullName(m)}</td>
                 <td dir="ltr" className="text-right font-mono text-xs">
                   {m.mobile}
                 </td>
@@ -71,8 +71,8 @@ async function Home() {
       )}
 
       <Card className="mt-6">
-        <h2 className="mb-1 font-semibold text-brand-700">فاکتورها و پرداخت</h2>
-        <p className="text-sm text-brand-500">به‌زودی: فاکتورها، ثبت رسید پرداخت و رزرو اتاق جلسات از همین پنل.</p>
+        <h2 className="mb-1 text-base font-bold text-ink">فاکتورها و پرداخت</h2>
+        <p className="text-sm text-ink-2">به‌زودی: فاکتورها، ثبت رسید پرداخت و رزرو اتاق جلسات از همین پنل.</p>
       </Card>
     </>
   );

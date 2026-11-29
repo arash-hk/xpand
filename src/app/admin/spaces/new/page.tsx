@@ -1,14 +1,15 @@
 import { Suspense } from "react";
+import { FormSkeleton } from "@/components/skeleton";
 import { requireAdmin } from "@/lib/auth";
-import { Card, Loading, PageHeader } from "@/components/ui";
+import { Card, PageHeader } from "@/components/ui";
 import { SpaceForm } from "../space-form";
 
 export default function NewSpacePage() {
   return (
     <>
-      <PageHeader title="فضای جدید" />
+      <PageHeader title="فضای جدید" crumbs={[{ href: "/admin/spaces", label: "فضاها" }]} />
       <Card>
-        <Suspense fallback={<Loading />}>
+        <Suspense fallback={<FormSkeleton bare />}>
           <Form />
         </Suspense>
       </Card>

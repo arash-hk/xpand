@@ -25,6 +25,10 @@ Next.js 16 App Router (Cache Components ON — read `node_modules/next/dist/docs
 - Payments: mostly bank transfer today → manual entry + member-reported receipts with admin confirmation first; gateway later. Snapshot the free-market USD rate on every payment.
 - Roles: MEMBER, COMPANY_ADMIN (brand manager), BRANCH_ADMIN, SUPER_ADMIN (all branches).
 
+## UI kit (redesign 2026-11-29)
+Visual source: Figma "XPand — UI direction" (https://www.figma.com/design/svoQQTRmCopZVk4ae6uotc). Tokens live in `globals.css` (`canvas`, `surface`, `line`, `ink`/`ink-2`/`ink-3`, `copper`, `side-*`, status colors) with the same names as the Figma variables; never use raw hex in components.
+Build pages from `src/components/ui.tsx` (PageHeader with crumbs, Card/flush, StatCard, Table, Badge, Code, Avatar, EmptyState, Toolbar), `tabs.tsx` (LinkTabs), `pager.tsx`, `search-box.tsx` and `skeleton.tsx` fallbacks. Icons: `lucide-react`. Figma only for screens with a new pattern (invoice PDF, booking calendar); everything else straight in code.
+
 ## Workflow (user rule)
 After every feature: tick it in the feature list and make a git commit. If the build differs from the feature list, add a note under that item. Never add or remove feature-list items or change its structure.
 

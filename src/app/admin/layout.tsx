@@ -1,14 +1,15 @@
-import { Shell } from "@/components/shell";
+import { Armchair, Building2, FileText, House, LayoutGrid, MessageSquare, Settings, Users } from "lucide-react";
+import { Shell, type NavItem } from "@/components/shell";
 
-const nav = [
-  { href: "/admin", label: "داشبورد" },
-  { href: "/admin/occupancy", label: "وضعیت فضاها" },
-  { href: "/admin/members", label: "اعضا" },
-  { href: "/admin/companies", label: "برندها" },
-  { href: "/admin/spaces", label: "فضاها" },
-  { href: "/admin/contracts", label: "قراردادها" },
-  { href: "/admin/sms", label: "پیامک‌ها" },
-  { href: "/admin/settings", label: "تنظیمات شعبه" },
+const nav: NavItem[] = [
+  { href: "/admin", label: "داشبورد", icon: <House />, section: "منوی اصلی" },
+  { href: "/admin/occupancy", label: "وضعیت فضاها", icon: <LayoutGrid />, section: "منوی اصلی" },
+  { href: "/admin/members", label: "اعضا", icon: <Users />, section: "منوی اصلی" },
+  { href: "/admin/companies", label: "برندها", icon: <Building2 />, section: "منوی اصلی" },
+  { href: "/admin/spaces", label: "فضاها", icon: <Armchair />, section: "منوی اصلی" },
+  { href: "/admin/contracts", label: "قراردادها", icon: <FileText />, section: "منوی اصلی" },
+  { href: "/admin/sms", label: "پیامک‌ها", icon: <MessageSquare />, section: "ارتباطات" },
+  { href: "/admin/settings", label: "تنظیمات شعبه", icon: <Settings />, bottom: true },
 ];
 
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {

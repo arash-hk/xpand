@@ -3,7 +3,8 @@
 // Fields are plain inputs; <FieldError name> reads the matching message from context.
 import { createContext, startTransition, useActionState, useContext, type ReactNode } from "react";
 import type { FormState } from "@/lib/forms";
-import { btnCls } from "@/components/styles";
+import { CircleAlert, CircleCheck, LoaderCircle } from "lucide-react";
+import { buttonCls } from "@/components/styles";
 
 const ErrorsCtx = createContext<Record<string, string>>({});
 
@@ -11,7 +12,7 @@ export function ActionForm({
   action,
   submitLabel,
   children,
-  className = "grid gap-4 sm:grid-cols-2",
+  className = "grid gap-5 sm:grid-cols-2",
 }: {
   action: (state: FormState, fd: FormData) => Promise<FormState>;
   submitLabel: string;
@@ -34,10 +35,19 @@ export function ActionForm({
       <ErrorsCtx value={state?.fieldErrors ?? {}}>
         <div className={className}>{children}</div>
       </ErrorsCtx>
-      {state?.error && <p className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{state.error}</p>}
-      {state?.ok && <p className="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700">{state.ok}</p>}
-      <div className="mt-6">
-        <button type="submit" className={btnCls} disabled={pending}>
+      {state?.error && (
+        <p role="alert" className="mt-5 flex items-center gap-2 rounded-control bg-danger-bg px-3 py-2.5 text-sm text-danger">
+          <CircleAlert className="size-4 shrink-0" /> {state.error}
+        </p>
+      )}
+      {state?.ok && !pending && (
+        <p role="status" className="mt-5 flex items-center gap-2 rounded-control bg-success-bg px-3 py-2.5 text-sm text-success">
+          <CircleCheck className="size-4 shrink-0" /> {state.ok}
+        </p>
+      )}
+      <div className="mt-6 flex items-center gap-3 border-t border-line pt-5">
+        <button type="submit" className={buttonCls("primary")} disabled={pending}>
+          {pending && <LoaderCircle className="animate-spin" />}
           {pending ? "در حال ذخیره…" : submitLabel}
         </button>
       </div>
@@ -47,5 +57,5 @@ export function ActionForm({
 
 export function FieldError({ name }: { name: string }) {
   const msg = useContext(ErrorsCtx)[name];
-  return msg ? <span className="mt-1 block text-xs text-red-700">{msg}</span> : null;
+  return msg ? <span className="mt-1.5 block text-xs font-medium text-danger">{msg}</span> : null;
 }

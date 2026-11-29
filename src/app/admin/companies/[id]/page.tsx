@@ -1,16 +1,17 @@
 import { Suspense } from "react";
+import { FormSkeleton } from "@/components/skeleton";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { branchScope, requireAdmin } from "@/lib/auth";
 import { formatJalali, formatMoney, fullName } from "@/lib/format";
-import { Badge, Card, LinkButton, Loading, PageHeader, Table } from "@/components/ui";
+import { Badge, Card, LinkButton, PageHeader, Table } from "@/components/ui";
 import { ContractStatusBadge } from "@/app/admin/contracts/status";
 import { CompanyForm } from "../company-form";
 
 export default function CompanyPage(props: PageProps<"/admin/companies/[id]">) {
   return (
-    <Suspense fallback={<Loading />}>
+    <Suspense fallback={<FormSkeleton />}>
       <Company params={props.params} />
     </Suspense>
   );
@@ -32,7 +33,7 @@ async function Company({ params }: { params: PageProps<"/admin/companies/[id]">[
     <>
       <PageHeader
         title={company.brandName}
-        sub={<Link href="/admin/companies" className="hover:underline">← برندها</Link>}
+        crumbs={[{ href: "/admin/companies", label: "برندها" }]}
         action={<LinkButton href={`/admin/contracts/new?companyId=${company.id}`}>قرارداد جدید</LinkButton>}
       />
       <Card>
@@ -40,12 +41,12 @@ async function Company({ params }: { params: PageProps<"/admin/companies/[id]">[
       </Card>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <Card>
-          <h2 className="mb-3 font-semibold text-brand-700">اعضای برند</h2>
+        <Card flush>
+          <h2 className="px-5 pt-5 pb-4 text-base font-bold text-ink">اعضای برند</h2>
           <Table head={["نام", "موبایل", ""]} empty={company.members.length === 0}>
             {company.members.map((m) => (
-              <tr key={m.id} className="border-t border-brand-50">
-                <td className="py-2">
+              <tr key={m.id}>
+                <td>
                   <Link href={`/admin/members/${m.id}`} className="hover:underline">
                     {fullName(m)}
                   </Link>
@@ -59,14 +60,14 @@ async function Company({ params }: { params: PageProps<"/admin/companies/[id]">[
               </tr>
             ))}
           </Table>
-          <p className="mt-3 text-xs text-brand-400">برای اضافه کردن عضو، در فرم عضو این برند را انتخاب کنید.</p>
+          <p className="border-t border-line px-5 py-3 text-xs text-ink-3">برای اضافه کردن عضو، در فرم عضو این برند را انتخاب کنید.</p>
         </Card>
-        <Card>
-          <h2 className="mb-3 font-semibold text-brand-700">قراردادها</h2>
+        <Card flush>
+          <h2 className="px-5 pt-5 pb-4 text-base font-bold text-ink">قراردادها</h2>
           <Table head={["فضا", "شروع", "ماهانه", "وضعیت"]} empty={company.contracts.length === 0}>
             {company.contracts.map((c) => (
-              <tr key={c.id} className="border-t border-brand-50">
-                <td className="py-2" dir="ltr">
+              <tr key={c.id}>
+                <td dir="ltr">
                   <Link href={`/admin/contracts/${c.id}`} className="hover:underline">
                     {c.space.code}
                   </Link>

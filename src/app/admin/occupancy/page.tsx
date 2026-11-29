@@ -5,14 +5,16 @@ import { db } from "@/lib/db";
 import { branchScope, requireAdmin } from "@/lib/auth";
 import { formatJalali, fullName } from "@/lib/format";
 import { spaceState, type SpaceState } from "@/lib/occupancy";
-import { Card, Loading, PageHeader, fa } from "@/components/ui";
+import { Card, PageHeader, StatCard, fa } from "@/components/ui";
+import { GridSkeleton, StatsSkeleton } from "@/components/skeleton";
+import { Armchair, DoorOpen, LayoutGrid } from "lucide-react";
 import { spaceTypeLabel } from "@/app/admin/spaces/labels";
 
 export default function OccupancyPage() {
   return (
     <>
       <PageHeader title="وضعیت فضاها" sub="بر اساس قراردادهای فعال امروز" />
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={<><StatsSkeleton /><div className="mt-6"><GridSkeleton /></div></>}>
         <Occupancy />
       </Suspense>
     </>
@@ -20,11 +22,13 @@ export default function OccupancyPage() {
 }
 
 const order: SpaceType[] = ["PRIVATE_OFFICE", "DEDICATED_DESK", "HOT_DESK", "VIRTUAL_OFFICE"];
+// Free tiles are dashed and invite a new contract; full ones are the quiet default.
 const tile: Record<SpaceState, string> = {
-  free: "border-emerald-200 bg-emerald-50 text-emerald-800",
-  partial: "border-amber-200 bg-amber-50 text-amber-900",
-  full: "border-brand-200 bg-brand-50 text-brand-800",
+  free: "border-dashed border-success/40 bg-success-bg/60 text-success hover:bg-success-bg",
+  partial: "border-warning/30 bg-warning-bg/70 text-warning hover:bg-warning-bg",
+  full: "border-line bg-surface text-ink hover:border-line-strong",
 };
+const dot: Record<SpaceState, string> = { free: "bg-success", partial: "bg-warning", full: "bg-brand-600" };
 const legend: Record<SpaceState, string> = { free: "خالی", partial: "نیمه‌پر", full: "پر" };
 
 async function Occupancy() {
@@ -59,42 +63,39 @@ async function Occupancy() {
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Card>
-          <div className="text-xs text-brand-500">اشغال کل صندلی‌ها</div>
-          <div className="mt-2 text-2xl font-bold text-brand-700">{fa(pct(seatTotal.u, seatTotal.c))}٪</div>
-          <div className="mt-1 text-xs text-brand-400">
-            {fa(seatTotal.u)} از {fa(seatTotal.c)} صندلی
-          </div>
-        </Card>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard label="اشغال کل صندلی‌ها" value={`${fa(pct(seatTotal.u, seatTotal.c))}٪`} note={`${fa(seatTotal.u)} از ${fa(seatTotal.c)}`} icon={<LayoutGrid />} />
         {groups
           .filter((g) => g.type !== "VIRTUAL_OFFICE")
           .map((g) => (
-            <Card key={g.type}>
-              <div className="text-xs text-brand-500">{spaceTypeLabel[g.type]}</div>
-              <div className="mt-2 text-2xl font-bold text-brand-700">{fa(pct(g.used, g.capacity))}٪</div>
-              <div className="mt-1 text-xs text-brand-400">
-                {fa(g.capacity - g.used)} صندلی خالی · {fa(g.list.filter((s) => s.state === "free").length)} واحد خالی
-              </div>
-            </Card>
+            <StatCard
+              key={g.type}
+              label={spaceTypeLabel[g.type]}
+              value={`${fa(pct(g.used, g.capacity))}٪`}
+              note={g.capacity - g.used ? `${fa(g.capacity - g.used)} صندلی خالی` : "پر"}
+              noteTone={g.capacity - g.used ? "green" : "gray"}
+              icon={g.type === "PRIVATE_OFFICE" ? <DoorOpen /> : <Armchair />}
+              iconTone="copper"
+            />
           ))}
       </div>
 
-      <div className="mt-6 flex flex-wrap gap-4 text-xs text-brand-600">
+      <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-xs text-ink-2">
         {(Object.keys(legend) as SpaceState[]).map((s) => (
-          <span key={s} className="flex items-center gap-1">
-            <span className={`inline-block size-3 rounded border ${tile[s]}`} /> {legend[s]}
+          <span key={s} className="flex items-center gap-1.5">
+            <span className={`size-2 rounded-full ${dot[s]}`} /> {legend[s]}
           </span>
         ))}
-        <span className="flex items-center gap-1">
-          <span className="inline-block size-3 rounded border-2 border-amber-500" /> قرارداد تا ۳۰ روز آینده تمام می‌شود
+        <span className="flex items-center gap-1.5">
+          <span className="size-2 rounded-full bg-copper ring-2 ring-copper/30" /> قرارداد تا ۳۰ روز آینده تمام می‌شود
         </span>
       </div>
 
       {groups.map((g) => (
         <Card key={g.type} className="mt-4">
-          <h2 className="mb-3 font-semibold text-brand-700">
-            {spaceTypeLabel[g.type]} <span className="text-sm font-normal text-brand-400">({fa(g.list.length)})</span>
+          <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-ink">
+            {spaceTypeLabel[g.type]}
+            <span className="rounded-full bg-canvas px-2 py-0.5 text-xs font-semibold text-ink-2 tabular">{fa(g.list.length)}</span>
           </h2>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
             {g.list.map((s) => {
@@ -104,11 +105,12 @@ async function Occupancy() {
                 <Link
                   key={s.id}
                   href={s.state === "free" ? `/admin/contracts/new?spaceId=${s.id}` : `/admin/spaces/${s.id}`}
-                  className={`rounded-xl border p-3 text-xs hover:shadow-sm ${tile[s.state]} ${ending ? "ring-2 ring-amber-500" : ""}`}
+                  className={`group relative rounded-xl border p-3 text-xs transition ${tile[s.state]} ${ending ? "ring-2 ring-copper/40" : ""}`}
                   title={ending?.endDate ? `پایان قرارداد: ${formatJalali(ending.endDate)}` : undefined}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="font-semibold" dir="ltr">
+                    <span className="flex items-center gap-1.5 font-semibold" dir="ltr">
+                      <span className={`size-1.5 rounded-full ${ending ? "bg-copper" : dot[s.state]}`} />
                       {s.code}
                     </span>
                     {g.type !== "VIRTUAL_OFFICE" && s.capacity > 1 && (
@@ -117,7 +119,12 @@ async function Occupancy() {
                       </span>
                     )}
                   </div>
-                  <div className="mt-1 truncate">{holder || "خالی — ثبت قرارداد"}</div>
+                  <div className={`mt-1.5 truncate ${s.state === "full" ? "text-ink-2" : ""}`}>{holder || "خالی · ثبت قرارداد +"}</div>
+                  {g.type !== "VIRTUAL_OFFICE" && s.capacity > 1 && (
+                    <div className="mt-2 h-1 overflow-hidden rounded-full bg-line">
+                      <div className={`h-full rounded-full ${dot[s.state]}`} style={{ width: `${Math.round((Math.min(s.used, s.capacity) / s.capacity) * 100)}%` }} />
+                    </div>
+                  )}
                 </Link>
               );
             })}

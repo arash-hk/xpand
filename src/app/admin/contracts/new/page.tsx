@@ -1,15 +1,16 @@
 import { Suspense } from "react";
+import { FormSkeleton } from "@/components/skeleton";
 import { requireAdmin } from "@/lib/auth";
-import { Card, Loading, PageHeader } from "@/components/ui";
+import { Card, PageHeader } from "@/components/ui";
 import { one } from "@/components/pager";
 import { ContractForm } from "../contract-form";
 
 export default function NewContractPage(props: PageProps<"/admin/contracts/new">) {
   return (
     <>
-      <PageHeader title="قرارداد جدید" sub="ظرفیت فضا در بازه‌ی قرارداد بررسی می‌شود." />
+      <PageHeader title="قرارداد جدید" crumbs={[{ href: "/admin/contracts", label: "قراردادها" }]} sub="ظرفیت فضا در بازه‌ی قرارداد بررسی می‌شود." />
       <Card>
-        <Suspense fallback={<Loading />}>
+        <Suspense fallback={<FormSkeleton bare />}>
           <Form searchParams={props.searchParams} />
         </Suspense>
       </Card>

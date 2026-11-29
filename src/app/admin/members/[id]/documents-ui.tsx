@@ -14,7 +14,7 @@ export function UploadForm({ userId }: { userId: string }) {
   return (
     <form ref={form} action={action} className="grid gap-3 sm:grid-cols-[180px_1fr_1fr_auto] sm:items-end">
       <label className="block text-sm">
-        <span className="mb-1 block text-brand-600">نوع مدرک</span>
+        <span className="mb-1.5 block font-medium text-ink-2">نوع مدرک</span>
         <select name="kind" className={inputCls} defaultValue="NATIONAL_ID">
           {Object.entries(documentKinds).map(([k, label]) => (
             <option key={k} value={k}>
@@ -24,19 +24,19 @@ export function UploadForm({ userId }: { userId: string }) {
         </select>
       </label>
       <label className="block text-sm">
-        <span className="mb-1 block text-brand-600">عنوان (اختیاری)</span>
+        <span className="mb-1.5 block font-medium text-ink-2">عنوان (اختیاری)</span>
         <input name="title" className={inputCls} placeholder="مثلاً روی کارت" />
       </label>
       <label className="block text-sm">
-        <span className="mb-1 block text-brand-600">فایل</span>
-        <input name="file" type="file" accept="application/pdf,image/jpeg,image/png" className={`${inputCls} file:ml-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-1 file:text-brand-700`} />
+        <span className="mb-1.5 block font-medium text-ink-2">فایل</span>
+        <input name="file" type="file" accept="application/pdf,image/jpeg,image/png" className={`${inputCls} file:ml-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-1 file:text-ink`} />
       </label>
       <button className={btnCls} disabled={pending}>
         {pending ? "در حال آپلود…" : "آپلود"}
       </button>
-      <p className="text-xs text-brand-400 sm:col-span-4">PDF، JPG یا PNG، حداکثر ۵ مگابایت. فقط ادمین‌های همین شعبه می‌توانند مدارک را ببینند.</p>
-      {state?.error && <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700 sm:col-span-4">{state.error}</p>}
-      {state?.ok && <p className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700 sm:col-span-4">{state.ok}</p>}
+      <p className="text-xs text-ink-3 sm:col-span-4">PDF، JPG یا PNG، حداکثر ۵ مگابایت. فقط ادمین‌های همین شعبه می‌توانند مدارک را ببینند.</p>
+      {state?.error && <p className="rounded-xl bg-danger-bg p-3 text-sm text-danger sm:col-span-4">{state.error}</p>}
+      {state?.ok && <p className="rounded-xl bg-success-bg p-3 text-sm text-success sm:col-span-4">{state.ok}</p>}
     </form>
   );
 }
@@ -49,7 +49,7 @@ export function DeleteDocumentButton({ id, name }: { id: string; name: string })
         if (!window.confirm(`«${name}» حذف شود؟ این کار برگشت‌پذیر نیست.`)) e.preventDefault();
       }}
     >
-      <button className={`${btnGhostCls} px-3 py-1 text-xs text-red-700`}>حذف</button>
+      <button className={`${btnGhostCls} px-3 py-1 text-xs text-danger`}>حذف</button>
     </form>
   );
 }

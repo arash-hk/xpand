@@ -1,7 +1,11 @@
 @import "tailwindcss";
 
-/* XPand brand: primary brown #563a35 */
+/*
+  XPand design tokens — the same names as the "XPand colors" variables in the Figma file
+  "XPand — UI direction". Use these semantic names in components, not raw hex values.
+*/
 @theme {
+  /* brand scale (primary brown #563a35) */
   --color-brand-50: #f7f2f1;
   --color-brand-100: #ece1df;
   --color-brand-200: #d9c3bf;
@@ -12,12 +16,69 @@
   --color-brand-700: #47302c;
   --color-brand-800: #382522;
   --color-brand-900: #2a1c1a;
+
+  /* surfaces and lines */
+  --color-canvas: #f6f2ee;
+  --color-surface: #ffffff;
+  --color-subtle: #faf7f4;
+  --color-line: #ece4de;
+  --color-line-strong: #dccfc7;
+
+  /* text */
+  --color-ink: #1f1a19;
+  --color-ink-2: #6f605a;
+  --color-ink-3: #a3948c;
+
+  /* accent */
+  --color-copper: #c9784a;
+  --color-copper-soft: #f7e9df;
+
+  /* dark sidebar */
+  --color-side: #1c1513;
+  --color-side-2: #2b211e;
+  --color-side-text: #d2c5be;
+  --color-side-muted: #8e7e77;
+  --color-side-line: #342926;
+
+  /* status */
+  --color-success: #1e7f55;
+  --color-success-bg: #e5f3eb;
+  --color-danger: #b23b2e;
+  --color-danger-bg: #fbeae6;
+  --color-warning: #946200;
+  --color-warning-bg: #fbf0d9;
+
+  --radius-control: 0.75rem; /* inputs, buttons: 12px */
+  --radius-card: 1.25rem; /* cards, tables: 20px */
+
+  --shadow-card: 0 8px 24px -8px rgb(51 33 26 / 0.06);
+  --shadow-button: 0 4px 12px -4px rgb(86 58 53 / 0.35);
+  --shadow-tab: 0 1px 3px rgb(51 33 26 / 0.08);
+
   --font-sans: "Vazirmatn Variable", Tahoma, sans-serif;
+
+  --animate-shimmer: shimmer 1.4s ease-in-out infinite;
+  @keyframes shimmer {
+    0% { background-position: 100% 0; }
+    100% { background-position: -100% 0; }
+  }
 }
 
 body {
-  background: #faf8f7;
-  color: #1f1a19;
+  background: var(--color-canvas);
+  color: var(--color-ink);
   font-family: var(--font-sans);
   font-feature-settings: "ss01";
+}
+
+/* Persian digits line up in tables and money columns */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }
