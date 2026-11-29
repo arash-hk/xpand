@@ -17,7 +17,11 @@ npm run db:seed           # داده‌ی نمونه
 npm run dev               # http://localhost:3000
 ```
 
-`npm run db:studio` جدول‌ها را در مرورگر نشان می‌دهد.
+`npm run db:studio` جدول‌ها را در مرورگر نشان می‌دهد (http://localhost:5555).
+
+روی این مک، Postgres با Homebrew اجرا می‌شود (نه Docker)؛ `npm run db:up` لازم نیست.
+
+چک‌لیست تست فاز ۱الف: `docs/test-phase-1a.md`
 
 ## داده‌ی نمونه
 

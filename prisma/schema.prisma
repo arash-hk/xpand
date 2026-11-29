@@ -79,6 +79,8 @@ model User {
   submittedPayments Payment[]  @relation("PaymentSubmitter")
   auditLogs         AuditLog[]
   otpCodes          OtpCode[]
+  documents         MemberDocument[] @relation("DocumentOwner")
+  uploadedDocuments MemberDocument[] @relation("DocumentUploader")
 
   @@index([branchId, role])
 }
@@ -95,6 +97,32 @@ model OtpCode {
 }
 
 // ─────────────────────────── Spaces & members ───────────────────────────
+
+enum DocumentKind {
+  NATIONAL_ID // کارت ملی
+  BIRTH_CERTIFICATE // شناسنامه
+  SIGNED_CONTRACT // قرارداد امضاشده
+  COMPANY_PAPERS // مدارک شرکت
+  OTHER
+}
+
+// Identity papers. Files live on disk outside /public (STORAGE_DIR) and are served only to admins.
+model MemberDocument {
+  id           String       @id @default(cuid())
+  userId       String
+  user         User         @relation("DocumentOwner", fields: [userId], references: [id], onDelete: Cascade)
+  kind         DocumentKind
+  title        String?
+  fileName     String // original name, for download
+  mimeType     String
+  size         Int
+  storageKey   String       @unique // path relative to STORAGE_DIR
+  uploadedById String?
+  uploadedBy   User?        @relation("DocumentUploader", fields: [uploadedById], references: [id])
+  createdAt    DateTime     @default(now())
+
+  @@index([userId])
+}
 
 enum SpaceType {
   HOT_DESK // shared desk, not assigned

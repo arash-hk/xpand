@@ -7,6 +7,8 @@ import { formatJalali, formatMoney, fullName } from "@/lib/format";
 import { Card, LinkButton, Loading, PageHeader, Table } from "@/components/ui";
 import { ContractStatusBadge } from "@/app/admin/contracts/status";
 import { MemberForm } from "../member-form";
+import { documentKinds } from "../document-kinds";
+import { DeleteDocumentButton, UploadForm } from "./documents-ui";
 
 export default function MemberPage(props: PageProps<"/admin/members/[id]">) {
   return (
@@ -26,6 +28,7 @@ async function Member({ params }: { params: PageProps<"/admin/members/[id]">["pa
     include: { space: true, user: true },
     orderBy: [{ status: "asc" }, { startDate: "desc" }],
   });
+  const documents = await db.memberDocument.findMany({ where: { userId: id }, include: { uploadedBy: true }, orderBy: { createdAt: "desc" } });
 
   return (
     <>
@@ -57,6 +60,40 @@ async function Member({ params }: { params: PageProps<"/admin/members/[id]">["pa
             </tr>
           ))}
         </Table>
+      </Card>
+      <Card className="mt-6">
+        <h2 className="mb-3 font-semibold text-brand-700">مدارک</h2>
+        <Table head={["نوع", "فایل", "حجم", "تاریخ", "آپلود توسط", ""]} empty={documents.length === 0}>
+          {documents.map((d) => (
+            <tr key={d.id} className="border-t border-brand-50">
+              <td className="py-2">
+                {documentKinds[d.kind]}
+                {d.title && <span className="text-xs text-brand-400"> · {d.title}</span>}
+              </td>
+              <td>
+                <a href={`/admin/documents/${d.id}`} target="_blank" rel="noopener" className="text-brand-700 hover:underline">
+                  مشاهده
+                </a>
+                <span className="mx-1 text-brand-300">·</span>
+                <a href={`/admin/documents/${d.id}?download`} className="text-brand-500 hover:underline">
+                  دانلود
+                </a>
+                <div className="max-w-56 truncate text-xs text-brand-400" dir="ltr">
+                  {d.fileName}
+                </div>
+              </td>
+              <td className="text-xs">{(d.size / 1024 / 1024).toLocaleString("fa-IR", { maximumFractionDigits: 1 })} مگابایت</td>
+              <td>{formatJalali(d.createdAt)}</td>
+              <td>{d.uploadedBy ? fullName(d.uploadedBy) : "—"}</td>
+              <td>
+                <DeleteDocumentButton id={d.id} name={d.title ?? documentKinds[d.kind]} />
+              </td>
+            </tr>
+          ))}
+        </Table>
+        <div className="mt-4 border-t border-brand-50 pt-4">
+          <UploadForm userId={member.id} />
+        </div>
       </Card>
     </>
   );
