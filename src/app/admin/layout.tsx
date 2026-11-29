@@ -8,6 +8,7 @@ const nav = [
   { href: "/admin/spaces", label: "فضاها" },
   { href: "/admin/contracts", label: "قراردادها" },
   { href: "/admin/sms", label: "پیامک‌ها" },
+  { href: "/admin/settings", label: "تنظیمات شعبه" },
 ];
 
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
