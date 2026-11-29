@@ -34,7 +34,7 @@ After every feature: tick it in the feature list and make a git commit. If the b
 ## Done: phase 1A (2026-11-29)
 OTP login (mock SMS, `src/lib/otp.ts`) + signed-cookie session (`src/lib/session.ts`), DAL in `src/lib/auth.ts` (`requireAdmin`/`requireMember`, `branchScope`), `/admin` (dashboard, occupancy, members, companies, spaces, contracts, SMS log) and `/panel`. Contracts check seat capacity per date range (`src/lib/occupancy.ts`).
 Patterns: every page = sync shell + async content inside `<Suspense>`; forms use `ActionForm` + Server Actions returning `FormState` (`src/lib/forms.ts`); Jalali date inputs via `src/lib/jalali.ts`.
-Branch settings at `/admin/settings` (also covers the 1C late-fee rules UI). Left from 1A: member document upload, Excel import.
+Branch settings at `/admin/settings` (also covers the 1C late-fee rules UI). Left from 1A: member document upload. Excel import dropped (user decision 2026-11-29); members are entered by hand.
 
 ## Next up (phase 1B)
 Monthly invoice drafts from active contracts, manual items + catalog, approval queue, invoice list, bilingual PDF.
