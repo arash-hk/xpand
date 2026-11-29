@@ -28,7 +28,7 @@ async function Settings({ searchParams }: { searchParams: PageProps<"/admin/sett
       ? await db.branch.findMany({ orderBy: { name: "asc" } })
       : await db.branch.findMany({ where: { id: admin.branchId ?? "__none__" } });
   const picked = one((await searchParams).branch);
-  const b = branches.find((x) => x.id === picked) ?? branches[0];
+  const b = branches.find((x) => x.id === picked) ?? branches.find((x) => x.id === admin.viewBranchId) ?? branches[0];
   if (!b) return <Card>شعبه‌ای تعریف نشده است.</Card>;
 
   return (

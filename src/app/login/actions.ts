@@ -1,7 +1,8 @@
 "use server";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { homeFor } from "@/lib/auth";
+import { cookies } from "next/headers";
+import { getCurrentUser, homeFor, VIEW_BRANCH_COOKIE } from "@/lib/auth";
 import { FieldError, mobile as readMobile } from "@/lib/forms";
 import { toLatinDigits } from "@/lib/jalali";
 import { requestOtp, verifyOtp } from "@/lib/otp";
@@ -40,5 +41,17 @@ export async function loginAction(prev: LoginState, fd: FormData): Promise<Login
 
 export async function logoutAction() {
   await deleteSession();
+  (await cookies()).delete(VIEW_BRANCH_COOKIE);
   redirect("/login");
+}
+
+/** Super admin branch switcher: "" = all branches. */
+export async function setViewBranch(branchId: string) {
+  const user = await getCurrentUser();
+  if (user?.role !== "SUPER_ADMIN") return;
+  const jar = await cookies();
+  if (!branchId) jar.delete(VIEW_BRANCH_COOKIE);
+  else if (await db.branch.findUnique({ where: { id: branchId }, select: { id: true } })) {
+    jar.set(VIEW_BRANCH_COOKIE, branchId, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 365 * 86_400 });
+  }
 }

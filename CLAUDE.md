@@ -25,6 +25,9 @@ Next.js 16 App Router (Cache Components ON — read `node_modules/next/dist/docs
 - Payments: mostly bank transfer today → manual entry + member-reported receipts with admin confirmation first; gateway later. Snapshot the free-market USD rate on every payment.
 - Roles: MEMBER, COMPANY_ADMIN (brand manager), BRANCH_ADMIN, SUPER_ADMIN (all branches).
 
+## Multi-branch (2026-11-29, pulled forward from phase 3)
+Super admin picks a branch in the sidebar switcher (cookie `xp_branch`, empty = all branches); `getCurrentUser().viewBranchId` carries it and `branchScope()` / `resolveBranchId()` honour it, so every admin page and action is branch-aware with no extra code. `/admin/branches` (super admin only): branch cards, new branch (billing defaults copied from the first branch, late fee off), branch admins (add / cut access). Seed has two branches: THR and VNK (admin 09120000002).
+
 ## UI kit (redesign 2026-11-29)
 Visual source: Figma "XPand — UI direction" (https://www.figma.com/design/svoQQTRmCopZVk4ae6uotc). Tokens live in `globals.css` (`canvas`, `surface`, `line`, `ink`/`ink-2`/`ink-3`, `copper`, `side-*`, status colors) with the same names as the Figma variables; never use raw hex in components.
 Build pages from `src/components/ui.tsx` (PageHeader with crumbs, Card/flush, StatCard, Table, Badge, Code, Avatar, EmptyState, Toolbar), `tabs.tsx` (LinkTabs), `pager.tsx`, `search-box.tsx` and `skeleton.tsx` fallbacks. Icons: `lucide-react`. Figma only for screens with a new pattern (invoice PDF, booking calendar); everything else straight in code.

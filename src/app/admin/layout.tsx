@@ -1,4 +1,4 @@
-import { Armchair, Building2, FileText, House, LayoutGrid, MessageSquare, Settings, Users } from "lucide-react";
+import { Armchair, Building2, FileText, House, LayoutGrid, MapPinned, MessageSquare, Settings, Users } from "lucide-react";
 import { Shell, type NavItem } from "@/components/shell";
 
 const nav: NavItem[] = [
@@ -9,6 +9,7 @@ const nav: NavItem[] = [
   { href: "/admin/spaces", label: "فضاها", icon: <Armchair />, section: "منوی اصلی" },
   { href: "/admin/contracts", label: "قراردادها", icon: <FileText />, section: "منوی اصلی" },
   { href: "/admin/sms", label: "پیامک‌ها", icon: <MessageSquare />, section: "ارتباطات" },
+  { href: "/admin/branches", label: "شعبه‌ها", icon: <MapPinned />, superOnly: true },
   { href: "/admin/settings", label: "تنظیمات شعبه", icon: <Settings />, bottom: true },
 ];
 

@@ -1,4 +1,4 @@
-/* Demo data for XPand Tehran: ~100 members, 50 desks, 20 offices, 2 meeting rooms,
+/* Demo data: XPand Tehran (~100 members, 50 desks, 20 offices, 2 meeting rooms) and a small Vanak branch,
  * three months of invoice history (~30% paid late), next month's drafts waiting for approval.
  * All people, phone numbers and amounts are fake. Run: npm run db:seed
  */
@@ -21,34 +21,28 @@ const monthEnd = (y: number, m: number) => new Date(Date.UTC(y, m + 1, 0, 6, 0))
 
 const firstNames = ["علی", "مریم", "رضا", "سارا", "محمد", "نگار", "امیر", "زهرا", "حسین", "الهام", "مهدی", "نازنین", "پویا", "شیما", "کیان", "آیدا", "بهنام", "ترانه", "سینا", "مهسا", "آرش", "یاسمن", "فرهاد", "لیلا", "نیما", "پریسا", "کاوه", "هستی", "بردیا", "رها"];
 const lastNames = ["محمدی", "حسینی", "احمدی", "رضایی", "کریمی", "موسوی", "جعفری", "صادقی", "رحیمی", "نوری", "کاظمی", "اکبری", "طاهری", "شریفی", "قاسمی", "باقری", "مرادی", "یزدانی", "فراهانی", "تهرانی", "نجفی", "سلطانی", "عباسی", "زمانی", "امینی"];
+const vanakBrands = ["نوین‌پی", "هوشمند تک", "آسمان ابری", "پلتفرم سبز", "کارگاه ایده", "مدرسه کد"];
 const brands = ["داده‌پرداز نوین", "استودیو پیکسل", "رایان‌کد", "سفرینو", "بازارگاه", "مهرگان تک", "آوا مدیا", "فین‌یار", "کوشا لجستیک", "نوآوران سلامت", "تیک‌تاک آموزش", "آرین وب", "سیمرغ دیزاین", "پارس هوش", "ونداد", "کارنو", "دیجی‌لند", "رادین سافت", "اکسیر مارکتینگ", "ابرنگار"];
 
 let mobileSeq = 100;
 const nextMobile = () => `0912${String(10000000 + mobileSeq++).slice(1)}`; // 0912 + 7 digits = 11
 
-async function main() {
-  console.log("Resetting tables…");
-  await db.$transaction([
-    db.auditLog.deleteMany(), db.smsLog.deleteMany(), db.paymentAllocation.deleteMany(), db.payment.deleteMany(),
-    db.booking.deleteMany(), db.invoiceItem.deleteMany(), db.invoice.deleteMany(), db.contract.deleteMany(),
-    db.otpCode.deleteMany(), db.announcement.deleteMany(), db.catalogItem.deleteMany(), db.rateHistory.deleteMany(),
-  ]);
-  await db.user.updateMany({ data: { companyId: null } });
-  await db.company.deleteMany();
-  await db.user.deleteMany();
-  await db.space.deleteMany();
-  await db.branch.deleteMany();
 
-  const now = new Date();
+type BranchConfig = {
+  code: string; name: string; nameEn: string; address: string; phone: string;
+  adminMobile: string; adminLastName: string;
+  desks: number; dedicated: number; offices: number[]; brands: string[]; rooms: number;
+};
 
+async function seedBranch(cfg: BranchConfig, now: Date, rateAt: (d: Date) => bigint) {
   // ── branch ──
   const branch = await db.branch.create({
     data: {
-      code: "THR",
-      name: "اکسپند تهران",
-      nameEn: "XPand Tehran",
-      address: "تهران، خیابان ولیعصر، برج کیان، طبقه ۱۵",
-      phone: "+98 21 4140 600",
+      code: cfg.code,
+      name: cfg.name,
+      nameEn: cfg.nameEn,
+      address: cfg.address,
+      phone: cfg.phone,
       issuerName: "TAMIN VA TOSEH MASKAN SAKHTAR FARDA",
       bankName: "بانک اقتصاد نوین",
       bankAccountNo: "—",
@@ -68,15 +62,14 @@ async function main() {
   const rules: LateFeeRules = { enabled: true, dailyBp: 100, graceDays: 0, capPercent: null };
 
   // ── staff ──
-  await db.user.create({ data: { role: "SUPER_ADMIN", firstName: "مدیر", lastName: "کل", mobile: "09120000000" } });
   const admin = await db.user.create({
-    data: { role: "BRANCH_ADMIN", branchId: branch.id, firstName: "ادمین", lastName: "شعبه تهران", mobile: "09120000001" },
+    data: { role: "BRANCH_ADMIN", branchId: branch.id, firstName: "ادمین", lastName: cfg.adminLastName, mobile: cfg.adminMobile },
   });
 
   // ── spaces ──
   const desks = [];
-  for (let i = 1; i <= 50; i++) {
-    const dedicated = i <= 30;
+  for (let i = 1; i <= cfg.desks; i++) {
+    const dedicated = i <= cfg.dedicated;
     desks.push(
       await db.space.create({
         data: {
@@ -89,9 +82,9 @@ async function main() {
     );
   }
   // 20 offices, 50 seats in total
-  const capacities = [4, 4, 4, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2];
+  const capacities = cfg.offices;
   const offices = [];
-  for (let i = 0; i < 20; i++) {
+  for (let i = 0; i < capacities.length; i++) {
     offices.push(
       await db.space.create({
         data: {
@@ -108,10 +101,10 @@ async function main() {
     await db.space.create({
       data: { branchId: branch.id, type: "MEETING_ROOM", code: "Meeting 1", name: "اتاق جلسات بزرگ", capacity: 10, amenities: ["projector", "whiteboard", "tv"] },
     }),
-    await db.space.create({
-      data: { branchId: branch.id, type: "MEETING_ROOM", code: "Meeting 2", name: "اتاق جلسات کوچک", capacity: 4, amenities: ["tv"] },
-    }),
   ];
+  if (cfg.rooms > 1) {
+    rooms.push(await db.space.create({ data: { branchId: branch.id, type: "MEETING_ROOM", code: "Meeting 2", name: "اتاق جلسات کوچک", capacity: 4, amenities: ["tv"] } }));
+  }
 
   // ── catalog ──
   const catalog = [
@@ -148,7 +141,7 @@ async function main() {
 
   for (let i = 0; i < offices.length; i++) {
     const office = offices[i];
-    const company = await db.company.create({ data: { branchId: branch.id, brandName: brands[i], legalName: `شرکت ${brands[i]}` } });
+    const company = await db.company.create({ data: { branchId: branch.id, brandName: cfg.brands[i], legalName: `شرکت ${cfg.brands[i]}` } });
     const members = [];
     for (let s = 0; s < office.capacity; s++) {
       members.push(
@@ -169,17 +162,6 @@ async function main() {
       title: `اتاق خصوصی ${office.capacity} نفره`, titleEn: `Private Office (${office.capacity} seats)`,
     });
   }
-
-  // ── USD rate history (demo values, not real market data) ──
-  const rateDays = 130;
-  const rates: { at: Date; rate: bigint }[] = [];
-  let r = 1_000_000;
-  for (let d = rateDays; d >= 0; d--) {
-    r = Math.round(r * (1 + (rand() - 0.45) * 0.012));
-    rates.push({ at: addDays(now, -d), rate: BigInt(r) });
-  }
-  await db.rateHistory.createMany({ data: rates.map((x) => ({ currency: "USD", rate: x.rate, source: "demo", fetchedAt: x.at })) });
-  const rateAt = (d: Date) => [...rates].reverse().find((x) => x.at <= d)?.rate ?? rates[0].rate;
 
   // ── invoices: 3 months of history + next month's drafts ──
   let seq = 1;
@@ -246,7 +228,7 @@ async function main() {
       const inv = await db.invoice.create({
         data: {
           branchId: branch.id,
-          number: isDraft ? `DRAFT-${seq++}` : invoiceNumber(branch.code, jalaliYear(issue), seq++),
+          number: isDraft ? `DRAFT-${cfg.code}-${seq++}` : invoiceNumber(branch.code, jalaliYear(issue), seq++),
           userId: b.userId, periodStart: pStart, periodEnd: pEnd,
           issueDate: isDraft ? null : issue, dueDate: isDraft ? null : due,
           status, ...totals,
@@ -297,7 +279,7 @@ async function main() {
   }
 
   // two members reported a bank transfer that the admin still has to confirm
-  const overdue = await db.invoice.findMany({ where: { status: "OVERDUE" }, take: 2, include: { user: true } });
+  const overdue = await db.invoice.findMany({ where: { branchId: branch.id, status: "OVERDUE" }, take: 2, include: { user: true } });
   for (const inv of overdue) {
     const paidAt = addDays(now, -1);
     await db.payment.create({
@@ -335,6 +317,56 @@ async function main() {
       { branchId: branch.id, title: "سرویس آسانسور", body: "پنجشنبه از ساعت ۸ تا ۱۰ صبح آسانسور شماره ۲ در دست تعمیر است.", createdById: admin.id, publishAt: addDays(now, -3) },
     ],
   });
+
+}
+
+async function main() {
+  console.log("Resetting tables…");
+  await db.$transaction([
+    db.auditLog.deleteMany(), db.smsLog.deleteMany(), db.paymentAllocation.deleteMany(), db.payment.deleteMany(),
+    db.booking.deleteMany(), db.invoiceItem.deleteMany(), db.invoice.deleteMany(), db.contract.deleteMany(),
+    db.otpCode.deleteMany(), db.announcement.deleteMany(), db.catalogItem.deleteMany(), db.rateHistory.deleteMany(),
+  ]);
+  await db.user.updateMany({ data: { companyId: null } });
+  await db.company.deleteMany();
+  await db.user.deleteMany();
+  await db.space.deleteMany();
+  await db.branch.deleteMany();
+
+  const now = new Date();
+
+  // ── USD rate history (demo values, not real market data) ──
+  const rateDays = 130;
+  const rates: { at: Date; rate: bigint }[] = [];
+  let r = 1_000_000;
+  for (let d = rateDays; d >= 0; d--) {
+    r = Math.round(r * (1 + (rand() - 0.45) * 0.012));
+    rates.push({ at: addDays(now, -d), rate: BigInt(r) });
+  }
+  await db.rateHistory.createMany({ data: rates.map((x) => ({ currency: "USD", rate: x.rate, source: "demo", fetchedAt: x.at })) });
+  const rateAt = (d: Date) => [...rates].reverse().find((x) => x.at <= d)?.rate ?? rates[0].rate;
+
+  await db.user.create({ data: { role: "SUPER_ADMIN", firstName: "مدیر", lastName: "کل", mobile: "09120000000" } });
+
+  await seedBranch(
+    {
+      code: "THR", name: "اکسپند تهران", nameEn: "XPand Tehran", address: "تهران، خیابان ولیعصر، برج کیان، طبقه ۱۵", phone: "+98 21 4140 600",
+      adminMobile: "09120000001", adminLastName: "شعبه تهران",
+      desks: 50, dedicated: 30, offices: [4, 4, 4, 3, 3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2], brands: brands.slice(0, 20), rooms: 2,
+    },
+    now,
+    rateAt,
+  );
+  // A smaller second branch so the super admin's branch switcher has something to switch to.
+  await seedBranch(
+    {
+      code: "VNK", name: "اکسپند ونک", nameEn: "XPand Vanak", address: "تهران، میدان ونک، خیابان ملاصدرا، پلاک ۴۰", phone: "+98 21 8800 4400",
+      adminMobile: "09120000002", adminLastName: "شعبه ونک",
+      desks: 16, dedicated: 8, offices: [4, 3, 3, 2, 2, 2], brands: vanakBrands, rooms: 1,
+    },
+    now,
+    rateAt,
+  );
 
   const counts = await Promise.all([db.user.count(), db.invoice.count(), db.payment.count(), db.booking.count()]);
   const late = await db.invoice.count({ where: { lateFeeAmount: { gt: 0 } } });

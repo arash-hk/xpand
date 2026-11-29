@@ -57,7 +57,7 @@ export function Checkbox({ label, name, defaultChecked }: { label: string; name:
 
 /** Branch picker, shown only to a super admin when there is more than one branch. */
 export async function BranchSelect({ user, defaultValue }: { user: CurrentUser; defaultValue?: string | null }) {
-  if (user.role !== "SUPER_ADMIN") return null;
+  if (user.role !== "SUPER_ADMIN" || user.viewBranchId) return null; // a picked branch in the switcher decides
   const branches = await db.branch.findMany({ select: { id: true, name: true }, orderBy: { name: "asc" } });
   if (branches.length < 2) return null;
   return <Select label="شعبه" name="branchId" defaultValue={defaultValue} options={branches.map((b) => ({ value: b.id, label: b.name }))} />;

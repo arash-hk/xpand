@@ -3,7 +3,11 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import type { Role } from "@prisma/client";
 import { db } from "@/lib/db";
+import { cookies } from "next/headers";
 import { getSessionUserId } from "@/lib/session";
+
+/** Cookie holding the branch a super admin is looking at ("" or missing = all branches). */
+export const VIEW_BRANCH_COOKIE = "xp_branch";
 
 export type CurrentUser = {
   id: string;
@@ -13,6 +17,8 @@ export type CurrentUser = {
   firstName: string;
   lastName: string;
   mobile: string;
+  /** Super admin only: the branch picked in the sidebar switcher, or null for "all branches". */
+  viewBranchId: string | null;
 };
 
 export const ADMIN_ROLES: Role[] = ["BRANCH_ADMIN", "SUPER_ADMIN"];
@@ -27,7 +33,12 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     select: { id: true, role: true, branchId: true, companyId: true, firstName: true, lastName: true, mobile: true, active: true },
   });
   if (!u || !u.active) return null;
-  return { id: u.id, role: u.role, branchId: u.branchId, companyId: u.companyId, firstName: u.firstName, lastName: u.lastName, mobile: u.mobile };
+  let viewBranchId: string | null = null;
+  if (u.role === "SUPER_ADMIN") {
+    const picked = (await cookies()).get(VIEW_BRANCH_COOKIE)?.value;
+    if (picked && (await db.branch.findUnique({ where: { id: picked }, select: { id: true } }))) viewBranchId = picked;
+  }
+  return { id: u.id, role: u.role, branchId: u.branchId, companyId: u.companyId, firstName: u.firstName, lastName: u.lastName, mobile: u.mobile, viewBranchId };
 });
 
 export const homeFor = (role: Role) => (ADMIN_ROLES.includes(role) ? "/admin" : "/panel");
@@ -43,14 +54,21 @@ export async function requireRole(roles: Role[]): Promise<CurrentUser> {
 export const requireAdmin = () => requireRole(ADMIN_ROLES);
 export const requireMember = () => requireRole(MEMBER_ROLES);
 
-/** Prisma `where` that limits a branch admin to their own branch; a super admin sees all branches. */
+/**
+ * Prisma `where` for branch data: a branch admin sees only their own branch; a super admin sees
+ * the branch picked in the switcher, or every branch when "all branches" is selected.
+ */
 export function branchScope(user: CurrentUser): { branchId?: string } {
-  return user.role === "SUPER_ADMIN" ? {} : { branchId: user.branchId ?? "__none__" };
+  if (user.role === "SUPER_ADMIN") return user.viewBranchId ? { branchId: user.viewBranchId } : {};
+  return { branchId: user.branchId ?? "__none__" };
 }
 
-/** Branch to write new records into: the admin's own, or the one a super admin picked. */
+export const requireSuperAdmin = () => requireRole(["SUPER_ADMIN"]);
+
+/** Branch to write new records into: the admin's own; for a super admin, the switcher's branch or the one picked in the form. */
 export async function resolveBranchId(user: CurrentUser, picked: string | null): Promise<string | null> {
   if (user.role !== "SUPER_ADMIN") return user.branchId;
+  if (user.viewBranchId) return user.viewBranchId;
   if (picked && (await db.branch.findUnique({ where: { id: picked }, select: { id: true } }))) return picked;
   const only = await db.branch.findMany({ select: { id: true }, take: 2 });
   return only.length === 1 ? only[0].id : null;

@@ -129,6 +129,7 @@ async function Members({ searchParams }: { searchParams: PageProps<"/admin/membe
         contracts: { where: { status: "ACTIVE" }, include: { space: { select: { code: true } } }, orderBy: { startDate: "asc" } },
         invoices: { where: { status: "OVERDUE" }, select: { total: true, paidAmount: true } },
         payments: { where: { status: "PENDING" }, select: { id: true } },
+        branch: { select: { code: true } },
       },
       orderBy: [{ lastName: "asc" }, { firstName: "asc" }],
       skip: (page - 1) * PAGE_SIZE,
@@ -136,6 +137,7 @@ async function Members({ searchParams }: { searchParams: PageProps<"/admin/membe
     }),
   ]);
   const labels: Record<Status, string> = { all: "همه", active: "فعال", inactive: "غیرفعال", debtor: "بدهکار" };
+  const allBranches = admin.role === "SUPER_ADMIN" && !admin.viewBranchId; // show which branch each member is in
 
   return (
     <Card flush>
@@ -176,6 +178,7 @@ async function Members({ searchParams }: { searchParams: PageProps<"/admin/membe
                         {isManager && <Badge tone="brand">مدیر برند</Badge>}
                         {m.role === "BRANCH_ADMIN" && <Badge tone="copper">ادمین</Badge>}
                         {!m.active && <Badge>غیرفعال</Badge>}
+                        {allBranches && m.branch && <Code>{m.branch.code}</Code>}
                       </span>
                       <span dir="ltr" className="block text-right font-mono text-xs tracking-wide text-ink-3">
                         {formatMobile(m.mobile)}

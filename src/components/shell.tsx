@@ -9,15 +9,17 @@ import { logoutAction } from "@/app/login/actions";
 import { NavLink } from "@/components/nav-link";
 import { navCls, navIconCls } from "@/components/styles";
 import { Logo, SidebarFrame } from "@/components/sidebar-frame";
+import { BranchSwitcher } from "@/components/branch-switcher";
 import { Avatar } from "@/components/ui";
 import { Skeleton } from "@/components/skeleton";
 
-export type NavItem = { href: string; label: string; icon: ReactNode; section?: string; bottom?: boolean };
+export type NavItem = { href: string; label: string; icon: ReactNode; section?: string; bottom?: boolean; superOnly?: boolean };
 
 const roleLabel = { SUPER_ADMIN: "سوپر ادمین", BRANCH_ADMIN: "ادمین شعبه", COMPANY_ADMIN: "مدیر برند", MEMBER: "عضو" } as const;
 
 export function Shell({ title, nav, children }: { title: string; nav: NavItem[]; children: ReactNode }) {
-  const top = nav.filter((n) => !n.bottom);
+  const top = nav.filter((n) => !n.bottom && !n.superOnly);
+  const superItems = nav.filter((n) => n.superOnly);
   const bottom = nav.filter((n) => n.bottom);
   const sections = [...new Set(top.map((n) => n.section ?? ""))];
 
@@ -39,17 +41,21 @@ export function Shell({ title, nav, children }: { title: string; nav: NavItem[];
     </Suspense>
   );
 
+  const brand = (
+        <Link href={nav[0].href} className="flex items-center gap-3 rounded-[14px] bg-side-2 p-2.5 pe-3">
+          <Logo />
+          <span className="min-w-0">
+            <b className="block text-base leading-6 font-extrabold text-white">اکسپند</b>
+            <span className="block text-xs text-side-muted">{title}</span>
+          </span>
+        </Link>
+  );
+
   const sidebar = (
     <div className="flex h-full flex-col px-4 pt-5 pb-4">
-      <Link href={nav[0].href} className="flex items-center gap-3 rounded-[14px] bg-side-2 p-2.5 pe-3">
-        <Logo />
-        <span className="min-w-0">
-          <b className="block text-base leading-6 font-extrabold text-white">اکسپند</b>
-          <Suspense fallback={<span className="block text-xs text-side-muted">{title}</span>}>
-            <BranchName fallback={title} />
-          </Suspense>
-        </span>
-      </Link>
+      <Suspense fallback={brand}>
+        <BrandBlock fallback={brand} />
+      </Suspense>
 
       <nav className="mt-2 flex flex-1 flex-col gap-1 overflow-y-auto" aria-label="منوی اصلی">
         {sections.map((s) => (
@@ -58,6 +64,16 @@ export function Shell({ title, nav, children }: { title: string; nav: NavItem[];
             {links(top.filter((n) => (n.section ?? "") === s))}
           </div>
         ))}
+        {superItems.length > 0 && (
+          <Suspense fallback={null}>
+            <SuperOnly>
+              <div className="flex flex-col gap-1">
+                <span className="px-3 pt-5 pb-1.5 text-[11px] font-semibold text-side-muted">مدیریت کل</span>
+                {links(superItems)}
+              </div>
+            </SuperOnly>
+          </Suspense>
+        )}
         <div className="mt-auto flex flex-col gap-1 pt-4">{links(bottom)}</div>
       </nav>
 
@@ -76,10 +92,29 @@ export function Shell({ title, nav, children }: { title: string; nav: NavItem[];
   );
 }
 
-async function BranchName({ fallback }: { fallback: string }) {
+/** Super admin gets the branch switcher; everyone else sees their own branch name. */
+async function BrandBlock({ fallback }: { fallback: ReactNode }) {
   const user = await getCurrentUser();
-  const branch = user?.branchId ? await db.branch.findUnique({ where: { id: user.branchId }, select: { name: true } }) : null;
-  return <span className="block truncate text-xs text-side-muted">{branch?.name ?? (user?.role === "SUPER_ADMIN" ? "همه‌ی شعبه‌ها" : fallback)}</span>;
+  if (!user) return fallback;
+  if (user.role === "SUPER_ADMIN") {
+    const branches = await db.branch.findMany({ select: { id: true, name: true, code: true }, orderBy: { name: "asc" } });
+    return <BranchSwitcher branches={branches} current={user.viewBranchId} />;
+  }
+  const branch = user.branchId ? await db.branch.findUnique({ where: { id: user.branchId }, select: { name: true } }) : null;
+  return (
+    <div className="flex items-center gap-3 rounded-[14px] bg-side-2 p-2.5 pe-3">
+      <Logo />
+      <span className="min-w-0">
+        <b className="block text-base leading-6 font-extrabold text-white">اکسپند</b>
+        <span className="block truncate text-xs text-side-muted">{branch?.name ?? "اکسپند"}</span>
+      </span>
+    </div>
+  );
+}
+
+async function SuperOnly({ children }: { children: ReactNode }) {
+  const user = await getCurrentUser();
+  return user?.role === "SUPER_ADMIN" ? children : null;
 }
 
 async function UserBox() {
