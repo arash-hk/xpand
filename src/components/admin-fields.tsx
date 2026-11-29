@@ -2,6 +2,8 @@
 import type { CurrentUser } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { Field, inputCls } from "@/components/ui";
+import { SearchSelect, type Option } from "@/components/search-select";
+import { JalaliDatePicker } from "@/components/date-picker";
 
 type InputProps = React.InputHTMLAttributes<HTMLInputElement> & { label: string; name: string; hint?: string; wide?: boolean };
 
@@ -77,5 +79,18 @@ export function MoneyInput({ label, name, rial, hint }: { label: string; name: s
 }
 
 export function DateInput({ label, name, defaultValue, hint }: { label: string; name: string; defaultValue?: string; hint?: string }) {
-  return <Input label={label} name={name} dir="ltr" className="text-left" placeholder="1405/09/08" defaultValue={defaultValue} hint={hint ?? "تاریخ شمسی، مثل ۱۴۰۵/۰۹/۰۸"} />;
+  return (
+    <Field label={label} name={name} hint={hint ?? "تقویم را باز کنید یا تایپ کنید، مثل ۱۴۰۵/۰۹/۰۸"}>
+      <JalaliDatePicker name={name} defaultValue={defaultValue} />
+    </Field>
+  );
+}
+
+/** Searchable select for long lists (members, brands, spaces). */
+export function Choice({ label, name, options, defaultValue, empty, placeholder, hint, wide, disabled }: { label: string; name: string; options: Option[]; defaultValue?: string | null; empty?: string; placeholder?: string; hint?: string; wide?: boolean; disabled?: boolean }) {
+  return (
+    <Field label={label} name={name} hint={hint} wide={wide}>
+      <SearchSelect name={name} options={options} defaultValue={defaultValue} emptyLabel={empty} placeholder={placeholder} disabled={disabled} />
+    </Field>
+  );
 }

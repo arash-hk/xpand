@@ -2,7 +2,7 @@ import type { User } from "@prisma/client";
 import { db } from "@/lib/db";
 import { branchScope, type CurrentUser } from "@/lib/auth";
 import { ActionForm } from "@/components/action-form";
-import { BranchSelect, Checkbox, Input, Select } from "@/components/admin-fields";
+import { BranchSelect, Checkbox, Choice, Input, Select } from "@/components/admin-fields";
 import { saveMember } from "./actions";
 
 export const roleOptions = [
@@ -26,7 +26,7 @@ export async function MemberForm({ admin, member }: { admin: CurrentUser; member
       <Input label="موبایل" name="mobile" defaultValue={member?.mobile} inputMode="tel" dir="ltr" className="text-left" placeholder="09xxxxxxxxx" hint="برای ورود با کد پیامکی" required />
       <Input label="کد ملی" name="nationalId" defaultValue={member?.nationalId ?? ""} inputMode="numeric" dir="ltr" className="text-left" />
       <Input label="ایمیل" name="email" type="email" defaultValue={member?.email ?? ""} dir="ltr" className="text-left" />
-      <Select label="برند" name="companyId" defaultValue={member?.companyId} empty="بدون برند (عضو مستقل)" options={companies.map((c) => ({ value: c.id, label: c.brandName }))} />
+      <Choice label="برند" name="companyId" defaultValue={member?.companyId} empty="بدون برند (عضو مستقل)" placeholder="بدون برند (عضو مستقل)" options={companies.map((c) => ({ value: c.id, label: c.brandName }))} />
       <Select label="نقش" name="role" defaultValue={member?.role ?? "MEMBER"} options={roles} hint="مدیر برند فاکتورهای همه‌ی اعضای برندش را می‌بیند" />
       {!member && <BranchSelect user={admin} />}
       {member && <Checkbox label="حساب فعال است" name="active" defaultChecked={member.active} />}

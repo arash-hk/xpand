@@ -4,7 +4,7 @@ import { branchScope, type CurrentUser } from "@/lib/auth";
 import { fullName } from "@/lib/format";
 import { toJalaliInput } from "@/lib/jalali";
 import { ActionForm } from "@/components/action-form";
-import { DateInput, Input, MoneyInput, Select } from "@/components/admin-fields";
+import { Choice, DateInput, Input, MoneyInput, Select } from "@/components/admin-fields";
 import { Field, inputCls } from "@/components/ui";
 import { contractableTypes, spaceTypeLabel } from "@/app/admin/spaces/labels";
 import { saveContract } from "./actions";
@@ -37,28 +37,31 @@ export async function ContractForm({ admin, contract, prefill = {} }: { admin: C
 
   return (
     <ActionForm action={saveContract.bind(null, contract?.id ?? null)} submitLabel={contract ? "ذخیره تغییرات" : "ثبت قرارداد"}>
-      <Field label="فضا" name="spaceId" hint={contract ? "برای جابه‌جایی، این قرارداد را ببندید و قرارداد تازه بسازید" : "عدد داخل پرانتز: صندلی پر / ظرفیت"}>
-        <select id="spaceId" name="spaceId" defaultValue={v.spaceId ?? ""} className={inputCls} disabled={!!contract}>
-          <option value="">انتخاب فضا</option>
-          {spaces.map((s) => {
-            const used = s.contracts.reduce((n, c) => n + c.seats, 0);
-            return (
-              <option key={s.id} value={s.id}>
-                {s.code} · {spaceTypeLabel[s.type]}
-                {s.type !== "VIRTUAL_OFFICE" ? ` (${used.toLocaleString("fa-IR")}/${s.capacity.toLocaleString("fa-IR")})` : ""}
-              </option>
-            );
-          })}
-        </select>
-      </Field>
-      <Select
+      <Choice
+        label="فضا"
+        name="spaceId"
+        defaultValue={v.spaceId}
+        disabled={!!contract}
+        placeholder="جستجوی کد فضا…"
+        hint={contract ? "برای جابه‌جایی، این قرارداد را ببندید و قرارداد تازه بسازید" : "عدد کنار هر فضا: صندلی پر از ظرفیت"}
+        options={spaces.map((s) => {
+          const used = s.contracts.reduce((n, c) => n + c.seats, 0);
+          const full = s.type !== "VIRTUAL_OFFICE" && used >= s.capacity;
+          return {
+            value: s.id,
+            label: s.code,
+            hint: `${spaceTypeLabel[s.type]}${s.type !== "VIRTUAL_OFFICE" ? ` · ${full ? "پر" : `${(s.capacity - used).toLocaleString("fa-IR")} صندلی خالی`} (${used.toLocaleString("fa-IR")} از ${s.capacity.toLocaleString("fa-IR")})` : ""}`,
+          };
+        })}
+      />
+      <Choice
         label="صورتحساب به نام"
         name="userId"
         defaultValue={v.userId}
-        empty="انتخاب عضو"
-        options={members.map((m) => ({ value: m.id, label: `${fullName(m)} · ${m.mobile}${m.company ? ` · ${m.company.brandName}` : ""}` }))}
+        placeholder="جستجوی نام یا موبایل…"
+        options={members.map((m) => ({ value: m.id, label: fullName(m), hint: `${m.mobile}${m.company ? ` · ${m.company.brandName}` : ""}` }))}
       />
-      <Select label="برند" name="companyId" defaultValue={v.companyId} empty="بدون برند" options={companies.map((c) => ({ value: c.id, label: c.brandName }))} hint="برای اتاق‌های خصوصی برندها" />
+      <Choice label="برند" name="companyId" defaultValue={v.companyId} empty="بدون برند" placeholder="بدون برند" options={companies.map((c) => ({ value: c.id, label: c.brandName }))} hint="برای اتاق‌های خصوصی برندها" />
       <Input label="تعداد صندلی" name="seats" defaultValue={contract?.seats ?? 1} inputMode="numeric" dir="ltr" className="text-left" />
       <DateInput label="شروع" name="startDate" defaultValue={contract ? toJalaliInput(contract.startDate) : toJalaliInput(new Date())} />
       <DateInput label="پایان" name="endDate" defaultValue={contract?.endDate ? toJalaliInput(contract.endDate) : undefined} hint="خالی = نامحدود" />
@@ -73,8 +76,6 @@ export async function ContractForm({ admin, contract, prefill = {} }: { admin: C
           hint="با «پایان‌یافته»، اگر تاریخ پایان خالی باشد امروز ثبت می‌شود"
         />
       )}
-      {/* A disabled select is not submitted, so send the fixed space id separately. */}
-      {contract && <input type="hidden" name="spaceId" value={contract.spaceId} />}
       <Field label="یادداشت" name="notes" wide>
         <textarea id="notes" name="notes" rows={3} defaultValue={contract?.notes ?? ""} className={inputCls} />
       </Field>
