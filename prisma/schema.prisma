@@ -1,0 +1,430 @@
+// XPand coworking management — database schema
+// All money amounts are stored in IRR (rial) as BigInt.
+// All timestamps are stored in UTC; the UI renders Jalali + Gregorian.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────── Org & access ───────────────────────────
+
+model Branch {
+  id                String   @id @default(cuid())
+  code              String   @unique // short code used in invoice numbers, e.g. "THR"
+  name              String
+  nameEn            String?
+  address           String?
+  phone             String?
+  issuerName        String? // legal entity that issues invoices
+  bankName          String?
+  bankAccountNo     String?
+  iban              String?
+  taxPercent        Int      @default(10)
+  paymentTermDays   Int      @default(7)
+  // Late fee rules (feature is OFF until the clause is in members' contracts)
+  lateFeeEnabled    Boolean  @default(false)
+  lateFeeDailyBp    Int      @default(100) // basis points per day: 100 = 1%
+  lateFeeGraceDays  Int      @default(0)
+  lateFeeCapPercent Int? // max total late fee as % of the invoice; null = no cap
+  invoiceNotice     String? // text printed at the bottom of invoices
+  meetingRoomHourly BigInt   @default(9000000) // rial per hour (= 900k toman)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  spaces        Space[]
+  companies     Company[]
+  users         User[]
+  contracts     Contract[]
+  invoices      Invoice[]
+  bookings      Booking[]
+  announcements Announcement[]
+  catalogItems  CatalogItem[]
+  payments      Payment[]
+}
+
+enum Role {
+  MEMBER
+  COMPANY_ADMIN // manager of a brand: sees all its members' invoices
+  BRANCH_ADMIN
+  SUPER_ADMIN
+}
+
+model User {
+  id         String   @id @default(cuid())
+  branchId   String? // null only for SUPER_ADMIN
+  branch     Branch?  @relation(fields: [branchId], references: [id])
+  role       Role     @default(MEMBER)
+  firstName  String
+  lastName   String
+  mobile     String   @unique // login via OTP
+  email      String?
+  nationalId String?
+  companyId  String?
+  company    Company? @relation("CompanyMembers", fields: [companyId], references: [id])
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  managedCompanies  Company[]  @relation("CompanyManager")
+  contracts         Contract[]
+  invoices          Invoice[]
+  bookings          Booking[]
+  payments          Payment[]  @relation("PaymentPayer")
+  confirmedPayments Payment[]  @relation("PaymentConfirmer")
+  submittedPayments Payment[]  @relation("PaymentSubmitter")
+  auditLogs         AuditLog[]
+  otpCodes          OtpCode[]
+
+  @@index([branchId, role])
+}
+
+model OtpCode {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash  String
+  attempts  Int       @default(0)
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+}
+
+// ─────────────────────────── Spaces & members ───────────────────────────
+
+enum SpaceType {
+  HOT_DESK // shared desk, not assigned
+  DEDICATED_DESK
+  PRIVATE_OFFICE
+  MEETING_ROOM
+  VIRTUAL_OFFICE
+}
+
+model Space {
+  id          String    @id @default(cuid())
+  branchId    String
+  branch      Branch    @relation(fields: [branchId], references: [id])
+  type        SpaceType
+  code        String // e.g. "Unit 24", "Desk 12"
+  name        String?
+  capacity    Int       @default(1)
+  basePrice   BigInt    @default(0) // monthly price in rial (hourly for meeting rooms uses branch rate unless set)
+  hourlyPrice BigInt? // meeting rooms only, overrides branch rate
+  amenities   String[]
+  active      Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  contracts Contract[]
+  bookings  Booking[]
+
+  @@unique([branchId, code])
+}
+
+model Company {
+  id         String   @id @default(cuid())
+  branchId   String
+  branch     Branch   @relation(fields: [branchId], references: [id])
+  brandName  String
+  legalName  String?
+  nationalId String? // شناسه ملی
+  managerId  String?
+  manager    User?    @relation("CompanyManager", fields: [managerId], references: [id])
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  members   User[]     @relation("CompanyMembers")
+  contracts Contract[]
+}
+
+enum ContractStatus {
+  ACTIVE
+  ENDED
+  CANCELLED
+}
+
+// A space assigned to a member (or a company) for a date range
+model Contract {
+  id           String         @id @default(cuid())
+  branchId     String
+  branch       Branch         @relation(fields: [branchId], references: [id])
+  spaceId      String
+  space        Space          @relation(fields: [spaceId], references: [id])
+  userId       String // the person who is billed
+  user         User           @relation(fields: [userId], references: [id])
+  companyId    String?
+  company      Company?       @relation(fields: [companyId], references: [id])
+  startDate    DateTime
+  endDate      DateTime?
+  monthlyPrice BigInt
+  deposit      BigInt         @default(0)
+  seats        Int            @default(1)
+  status       ContractStatus @default(ACTIVE)
+  notes        String?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  invoiceItems InvoiceItem[]
+
+  @@index([branchId, status])
+}
+
+// ─────────────────────────── Billing ───────────────────────────
+
+enum InvoiceStatus {
+  DRAFT
+  APPROVED // approved by admin, not sent yet
+  SENT // sent to member (SMS + panel)
+  PARTIALLY_PAID
+  PAID
+  OVERDUE
+  CANCELLED
+}
+
+model Invoice {
+  id              String        @id @default(cuid())
+  branchId        String
+  branch          Branch        @relation(fields: [branchId], references: [id])
+  number          String        @unique // e.g. THR-1405-00012
+  userId          String
+  user            User          @relation(fields: [userId], references: [id])
+  periodStart     DateTime
+  periodEnd       DateTime
+  issueDate       DateTime?
+  dueDate         DateTime?
+  status          InvoiceStatus @default(DRAFT)
+  subtotal        BigInt        @default(0)
+  taxableAmount   BigInt        @default(0)
+  taxAmount       BigInt        @default(0)
+  lateFeeAmount   BigInt        @default(0)
+  total           BigInt        @default(0) // subtotal + tax + late fee
+  paidAmount      BigInt        @default(0)
+  previousBalance BigInt        @default(0) // carried from member's ledger at issue time
+  lateFeeWaived   Boolean       @default(false)
+  notes           String?
+  approvedAt      DateTime?
+  sentAt          DateTime?
+  paidAt          DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  items    InvoiceItem[]
+  payments PaymentAllocation[]
+  smsLogs  SmsLog[]
+  bookings Booking[]
+
+  @@index([branchId, status])
+  @@index([userId])
+  @@index([dueDate])
+}
+
+enum ItemCategory {
+  RENT // Membership / Rental
+  MEETING_ROOM
+  FOOD_DRINK // e.g. fridge items
+  PRINT
+  LATE_FEE
+  OTHER
+}
+
+model InvoiceItem {
+  id          String       @id @default(cuid())
+  invoiceId   String
+  invoice     Invoice      @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  category    ItemCategory
+  title       String
+  titleEn     String?
+  date        DateTime     @default(now())
+  quantity    Int          @default(1)
+  unitPrice   BigInt
+  amount      BigInt // quantity * unitPrice
+  taxable     Boolean      @default(true)
+  description String?
+  contractId  String?
+  contract    Contract?    @relation(fields: [contractId], references: [id])
+  createdById String?
+  createdAt   DateTime     @default(now())
+}
+
+// Ready-made extras the admin can pick (fridge items, prints...)
+model CatalogItem {
+  id       String       @id @default(cuid())
+  branchId String
+  branch   Branch       @relation(fields: [branchId], references: [id])
+  category ItemCategory
+  title    String
+  titleEn  String?
+  price    BigInt
+  taxable  Boolean      @default(true)
+  active   Boolean      @default(true)
+}
+
+enum PaymentMethod {
+  GATEWAY
+  BANK_TRANSFER
+  CARD_TO_CARD
+  CASH
+  POS
+}
+
+enum PaymentStatus {
+  PENDING // member reported it, waiting for admin
+  CONFIRMED
+  REJECTED
+  FAILED // gateway failure
+}
+
+model Payment {
+  id               String        @id @default(cuid())
+  branchId         String
+  branch           Branch        @relation(fields: [branchId], references: [id])
+  userId           String // payer
+  user             User          @relation("PaymentPayer", fields: [userId], references: [id])
+  amount           BigInt
+  method           PaymentMethod
+  status           PaymentStatus @default(PENDING)
+  paidAt           DateTime // when the money moved (used for USD rate)
+  reference        String? // tracking number / gateway ref
+  bankName         String?
+  receiptUrl       String?
+  gatewayAuthority String?       @unique // for idempotent verify
+  // USD snapshot at paidAt
+  usdRate          BigInt? // rial per 1 USD (free market)
+  usdAmount        Decimal?      @db.Decimal(14, 2)
+  rateSource       String?
+  submittedById    String?
+  submittedBy      User?         @relation("PaymentSubmitter", fields: [submittedById], references: [id])
+  confirmedById    String?
+  confirmedBy      User?         @relation("PaymentConfirmer", fields: [confirmedById], references: [id])
+  confirmedAt      DateTime?
+  rejectReason     String?
+  createdAt        DateTime      @default(now())
+
+  allocations PaymentAllocation[]
+
+  @@index([branchId, status])
+  @@index([paidAt])
+}
+
+// One payment can cover several invoices; one invoice can get several payments
+model PaymentAllocation {
+  id        String  @id @default(cuid())
+  paymentId String
+  payment   Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  invoiceId String
+  invoice   Invoice @relation(fields: [invoiceId], references: [id])
+  amount    BigInt
+
+  @@unique([paymentId, invoiceId])
+}
+
+model RateHistory {
+  id        String   @id @default(cuid())
+  currency  String   @default("USD")
+  rate      BigInt // rial per unit
+  source    String
+  fetchedAt DateTime @default(now())
+
+  @@index([currency, fetchedAt])
+}
+
+// ─────────────────────────── Meeting rooms ───────────────────────────
+
+enum BookingStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+  CANCELLED
+  COMPLETED
+}
+
+model Booking {
+  id          String        @id @default(cuid())
+  branchId    String
+  branch      Branch        @relation(fields: [branchId], references: [id])
+  spaceId     String
+  space       Space         @relation(fields: [spaceId], references: [id])
+  userId      String? // member; null for an outside guest
+  user        User?         @relation(fields: [userId], references: [id])
+  guestName   String?
+  guestMobile String?
+  title       String?
+  startAt     DateTime
+  endAt       DateTime
+  status      BookingStatus @default(REQUESTED)
+  price       BigInt        @default(0)
+  invoiceId   String? // invoice the cost was added to
+  invoice     Invoice?      @relation(fields: [invoiceId], references: [id])
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([spaceId, startAt])
+}
+
+// ─────────────────────────── Comms & audit ───────────────────────────
+
+model Announcement {
+  id          String    @id @default(cuid())
+  branchId    String
+  branch      Branch    @relation(fields: [branchId], references: [id])
+  title       String
+  body        String
+  pinned      Boolean   @default(false)
+  sendSms     Boolean   @default(false)
+  publishAt   DateTime  @default(now())
+  expiresAt   DateTime?
+  createdById String?
+  createdAt   DateTime  @default(now())
+}
+
+enum SmsKind {
+  OTP
+  INVOICE_ISSUED
+  DUE_REMINDER
+  OVERDUE_REMINDER
+  LATE_FEE_APPLIED
+  PAYMENT_RECEIVED
+  BOOKING
+  ANNOUNCEMENT
+}
+
+enum SmsStatus {
+  QUEUED
+  SENT
+  FAILED
+}
+
+model SmsLog {
+  id          String    @id @default(cuid())
+  kind        SmsKind
+  to          String
+  body        String
+  status      SmsStatus @default(QUEUED)
+  provider    String    @default("mock")
+  providerRef String?
+  error       String?
+  invoiceId   String?
+  invoice     Invoice?  @relation(fields: [invoiceId], references: [id])
+  createdAt   DateTime  @default(now())
+
+  @@index([invoiceId, kind])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  action    String // e.g. "invoice.approve", "payment.confirm", "latefee.waive"
+  entity    String
+  entityId  String
+  before    Json?
+  after     Json?
+  reason    String?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+}

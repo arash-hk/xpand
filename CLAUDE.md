@@ -1,0 +1,37 @@
+@AGENTS.md
+
+# XPand coworking management app
+
+Custom build for XPand Corp (Tehran coworking, formerly Servcorp). Goal right now: a working demo to show the owner, then a contract.
+Solo developer (also the PM). The user writes in Persian; reply in Persian.
+
+Feature list and decisions (source of truth, tick items as they ship): https://claude.ai/artifact/U8ExhnQpDE2vYWZzp98Gf8
+
+## Stack
+Next.js 16 App Router (Cache Components ON — read `node_modules/next/dist/docs/` before using routing/caching APIs; no `export const dynamic`, use `await connection()` inside a `<Suspense>` for live data) · TypeScript · Prisma 6 + PostgreSQL · Tailwind 4 · Vazirmatn font bundled locally (no Google Fonts: they can fail from Iran).
+
+## Conventions
+- UI is Persian, RTL (`<html dir="rtl">`). Brand color `#563a35` → Tailwind `brand-*` scale in `globals.css`.
+- Money: stored in rial as `BigInt`; UI shows toman by default (`formatMoney`). Never use floats for money.
+- Dates: stored UTC; show Jalali (`formatJalali`), invoices also Gregorian. Timezone Asia/Tehran.
+- Billing rules live in `src/lib/billing.ts` as pure functions — keep DB access out of it.
+- External services (SMS, payment gateway, USD free-market rate) go behind an interface with a `mock` implementation selected by env (`SMS_PROVIDER`, `PAYMENT_GATEWAY`, `RATE_PROVIDER`). Real providers come later.
+- Every change to invoices, payments or late fees writes an `AuditLog` row.
+
+## Business decisions (from the XPand manager)
+- Invoices issued on the last day of the month for the next month; due in 7 days; VAT 10%; billed to a person (no Moadian e-invoice); bilingual FA/EN PDF with XPand branding.
+- Late fee 1% per day on the same invoice. NOT in members' contracts yet → `Branch.lateFeeEnabled` defaults to false (seed turns it on for the demo).
+- ~50 people on shared/dedicated desks + ~50 people in 20 private offices. Meeting room: 900,000 toman/hour, no free quota; outside guests can request too.
+- Payments: mostly bank transfer today → manual entry + member-reported receipts with admin confirmation first; gateway later. Snapshot the free-market USD rate on every payment.
+- Roles: MEMBER, COMPANY_ADMIN (brand manager), BRANCH_ADMIN, SUPER_ADMIN (all branches).
+
+## Commands
+`npm run db:up` (docker Postgres) · `npm run db:migrate` · `npm run db:seed` (wipes + recreates demo data relative to today) · `npm run dev` · `npm run build` · `npm run lint`
+
+## Done: phase 1A (2026-11-29)
+OTP login (mock SMS, `src/lib/otp.ts`) + signed-cookie session (`src/lib/session.ts`), DAL in `src/lib/auth.ts` (`requireAdmin`/`requireMember`, `branchScope`), `/admin` (dashboard, occupancy, members, companies, spaces, contracts, SMS log) and `/panel`. Contracts check seat capacity per date range (`src/lib/occupancy.ts`).
+Patterns: every page = sync shell + async content inside `<Suspense>`; forms use `ActionForm` + Server Actions returning `FormState` (`src/lib/forms.ts`); Jalali date inputs via `src/lib/jalali.ts`.
+Left from 1A: branch settings UI, member document upload, Excel import.
+
+## Next up (phase 1B)
+Monthly invoice drafts from active contracts, manual items + catalog, approval queue, invoice list, bilingual PDF.

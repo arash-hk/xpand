@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+/* XPand brand: primary brown #563a35 */
+@theme {
+  --color-brand-50: #f7f2f1;
+  --color-brand-100: #ece1df;
+  --color-brand-200: #d9c3bf;
+  --color-brand-300: #bf9c95;
+  --color-brand-400: #9c7068;
+  --color-brand-500: #7a524a;
+  --color-brand-600: #563a35;
+  --color-brand-700: #47302c;
+  --color-brand-800: #382522;
+  --color-brand-900: #2a1c1a;
+  --font-sans: "Vazirmatn Variable", Tahoma, sans-serif;
+}
+
+body {
+  background: #faf8f7;
+  color: #1f1a19;
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01";
+}
