@@ -7,10 +7,10 @@
 | مورد | پیشنهاد |
 |---|---|
 | سرور مجازی (VPS) | **دیتاسنتر داخل ایران** (درگاه‌ها و پنل‌های پیامکی معمولاً IP ایران می‌خواهند). Ubuntu 24.04، حداقل **۲ هسته، ۴ گیگ رم، ۵۰ گیگ SSD**. برای دمو و ۱۰۰ تا ۲۰۰ عضو کافی است. |
-| دامنه | مثلاً `app.xpandcorp.ir` (زیردامنه‌ی همان دامنه‌ی لندینگ). رکورد **A** آن را روی IP سرور بگذارید. |
+| دامنه | فعلاً برای تست `xpandcorp.xyz`. در پنل DNS دامنه یک رکورد **A** با نام `app` و مقدار IP سرور بسازید ← `app.xpandcorp.xyz`. ریشه‌ی دامنه برای لندینگ آزاد می‌ماند. |
 | بکاپ بیرون از سرور | یک فضای ذخیره‌سازی جدا (Object Storage هاست یا هر جای دیگر) برای نسخه‌ی دوم بکاپ‌ها. |
 
-نکته‌ی ایران: Docker Hub و گاهی npm از IP ایران بسته‌اند. بیشتر هاست‌های ایرانی **میرور داکر و npm** دارند؛ آدرسش را از پشتیبانی هاست بگیرید و در بند ۳ تنظیم کنید.
+نکته‌ی ایران: Docker Hub و گاهی npm از IP ایران بسته‌اند. اگر هاست میرور خودش را ندارد (مثل بلوسرور)، از میرورهای عمومی بند ۳ استفاده کنید.
 
 ## ۲. آماده‌سازی سرور (یک بار)
 
@@ -23,15 +23,37 @@ ufw allow OpenSSH && ufw allow 80 && ufw allow 443 && ufw --force enable
 
 ورود به سرور فقط با **کلید SSH** باشد، نه رمز.
 
-## ۳. میرور داکر (اگر Docker Hub باز نیست)
+## ۳. میرورها (سرور داخل ایران)
 
-`/etc/docker/daemon.json`:
+**داکر.** همه‌ی ایمیج‌های این پروژه از Docker Hub هستند (`node`، `postgres`، `caddy`، `alpine`)، پس میرور داکر همه را پوشش می‌دهد. چند میرور بگذارید تا اگر یکی خوابید، بعدی امتحان شود. `/etc/docker/daemon.json`:
 
 ```json
-{ "registry-mirrors": ["https://<آدرس میرور هاست>"] }
+{
+  "registry-mirrors": [
+    "https://docker.arvancloud.ir",
+    "https://mirror-docker.runflare.com",
+    "https://docker-mirror.liara.ir",
+    "https://docker.iranserver.com",
+    "https://hub.hamdocker.ir",
+    "https://docker.kernel.ir"
+  ]
+}
 ```
 
-بعد `systemctl restart docker`. برای npm هم، اگر لازم شد، در `.npmrc` پروژه `registry=<آدرس میرور npm>` بگذارید.
+```bash
+systemctl restart docker
+docker pull alpine:3.20   # تست: اگر پایین آمد، میرور کار می‌کند
+```
+
+این میرورها عمومی و غیررسمی‌اند و ممکن است عوض شوند؛ فهرست به‌روز: [Mirava](https://github.com/MiravaOrg/Mirava).
+
+**npm، apt، Prisma (هنگام build).** اول بدون میرور امتحان کنید. اگر `docker compose ... build` روی `npm ci`، `apt-get` یا دانلود موتور Prisma (`binaries.prisma.sh`) گیر کرد، در `.env` پر کنید و دوباره build بگیرید:
+
+| کلید | کاربرد |
+|---|---|
+| `NPM_REGISTRY` | آدرس یک میرور npm (مثلاً از فهرست Mirava) |
+| `APT_MIRROR` | میرور Debian به شکل `http://<میرور>` (جایگزین `deb.debian.org`) |
+| `PRISMA_ENGINES_MIRROR` | میرور موتورهای Prisma، اگر `binaries.prisma.sh` باز نبود |
 
 ## ۴. نصب اپ
 
@@ -44,8 +66,8 @@ cp .env.example .env
 
 | کلید | مقدار |
 |---|---|
-| `DOMAIN` | `app.xpandcorp.ir` |
-| `APP_URL` | `https://app.xpandcorp.ir` (برای برگشت از درگاه) |
+| `DOMAIN` | `app.xpandcorp.xyz` |
+| `APP_URL` | `https://app.xpandcorp.xyz` (برای برگشت از درگاه) |
 | `POSTGRES_PASSWORD` | یک رمز طولانی تصادفی |
 | `AUTH_SECRET` | خروجی `openssl rand -base64 48` |
 | `CRON_SECRET` | خروجی `openssl rand -hex 24` |
@@ -58,6 +80,8 @@ docker compose -f docker-compose.prod.yml exec app npm run db:seed   # فقط ب
 ```
 
 چند دقیقه بعد `https://<DOMAIN>` باز می‌شود (Caddy گواهی را خودش می‌گیرد) و `https://<DOMAIN>/api/health` باید `{"ok":true}` بدهد.
+
+**گواهی HTTPS:** Caddy گواهی را از Let's Encrypt می‌گیرد و برای این کار سرورهای خارجی Let's Encrypt باید از پورت ۸۰ به سرور برسند. اگر دسترسی بین‌الملل سرور ایرانی قطع یا محدود باشد، گرفتن گواهی شکست می‌خورد (`logs caddy` را ببینید). راه‌ها: دامنه را پشت CDN ابرآروان ببرید و SSL را آنجا بگیرید، یا گواهی را با چالش DNS بگیرید.
 
 **هشدار:** `db:seed` همه‌ی داده‌ها را پاک می‌کند. بعد از شروع کار واقعی هرگز اجرایش نکنید.
 

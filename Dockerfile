@@ -2,6 +2,13 @@
 # Keeps the full node_modules so migrations, the seed and the job scripts run inside the container.
 FROM node:22-bookworm-slim AS app
 WORKDIR /app
+# Optional mirrors for servers inside Iran (set in .env, passed by docker-compose.prod.yml). Empty = official sources.
+ARG APT_MIRROR=""
+ARG NPM_REGISTRY=""
+ARG PRISMA_ENGINES_MIRROR=""
+ENV PRISMA_ENGINES_MIRROR=${PRISMA_ENGINES_MIRROR}
+RUN if [ -n "$APT_MIRROR" ]; then sed -i "s|http://deb.debian.org|$APT_MIRROR|g" /etc/apt/sources.list.d/debian.sources; fi
+RUN if [ -n "$NPM_REGISTRY" ]; then npm config set registry "$NPM_REGISTRY"; fi
 RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && rm -rf /var/lib/apt/lists/*
 
 COPY package.json package-lock.json ./
