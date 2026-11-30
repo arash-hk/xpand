@@ -41,6 +41,7 @@ export async function saveBranch(branchId: string, _prev: FormState, fd: FormDat
       lateFeeGraceDays: int(fd, "lateFeeGraceDays", { min: 0, max: 60, fallback: 0 }),
       lateFeeCapPercent: cap ? int(fd, "lateFeeCapPercent", { min: 1, max: 1000 }) : null,
       invoiceNotice: text(fd, "invoiceNotice", { max: 500 }),
+      invoiceNoticeEn: text(fd, "invoiceNoticeEn", { max: 500 }),
       meetingRoomHourly: hourly,
     };
 

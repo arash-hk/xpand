@@ -64,8 +64,11 @@ async function Settings({ searchParams }: { searchParams: PageProps<"/admin/sett
             <Input label="شبا" name="iban" defaultValue={b.iban ?? ""} placeholder="IR000000000000000000000000" {...ltr} />
             <Input label="مالیات (درصد)" name="taxPercent" defaultValue={b.taxPercent} inputMode="numeric" {...ltr} />
             <Input label="مهلت پرداخت (روز بعد از صدور)" name="paymentTermDays" defaultValue={b.paymentTermDays} inputMode="numeric" {...ltr} />
-            <Field label="متن اطلاعیه‌ی پایین فاکتور" name="invoiceNotice" wide>
-              <textarea id="invoiceNotice" name="invoiceNotice" rows={2} defaultValue={b.invoiceNotice ?? ""} className={inputCls} />
+            <Field label="اطلاعیه (فارسی، در پنل اعضا)" name="invoiceNotice" wide>
+              <textarea id="invoiceNotice" name="invoiceNotice" rows={2} defaultValue={b.invoiceNotice ?? ""} className={`${inputCls} h-auto py-2`} />
+            </Field>
+            <Field label="اطلاعیه‌ی پایین فاکتور (انگلیسی، روی PDF)" name="invoiceNoticeEn" wide hint="فاکتور PDF فقط انگلیسی است">
+              <textarea id="invoiceNoticeEn" name="invoiceNoticeEn" dir="ltr" rows={2} defaultValue={b.invoiceNoticeEn ?? ""} className={`${inputCls} h-auto py-2 text-left`} placeholder="Refer a new member and get one month free." />
             </Field>
           </div>
         </Card>

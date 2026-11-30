@@ -31,7 +31,8 @@ model Branch {
   lateFeeDailyBp    Int      @default(100) // basis points per day: 100 = 1%
   lateFeeGraceDays  Int      @default(0)
   lateFeeCapPercent Int? // max total late fee as % of the invoice; null = no cap
-  invoiceNotice     String? // text printed at the bottom of invoices
+  invoiceNotice     String? // Persian notice (panel)
+  invoiceNoticeEn   String? // English notice printed at the bottom of the invoice PDF
   meetingRoomHourly BigInt   @default(9000000) // rial per hour (= 900k toman)
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt

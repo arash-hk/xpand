@@ -56,6 +56,7 @@ async function seedBranch(cfg: BranchConfig, now: Date, rateAt: (d: Date) => big
       lateFeeGraceDays: 0,
       lateFeeCapPercent: null,
       invoiceNotice: "با معرفی هر عضو جدید، یک ماه عضویت رایگان بگیرید.",
+      invoiceNoticeEn: "Refer a new member and get one month of membership free, or 10% commission on their first year.",
       meetingRoomHourly: 9_000_000n,
     },
   });

@@ -7,7 +7,8 @@ import { formatGregorian, formatJalali, formatMobile, formatMoney, fullName } fr
 import { jalaliMonthLabel, jalaliMonthOf } from "@/lib/jalali";
 import { ActionForm } from "@/components/action-form";
 import { Choice, Input, MoneyInput, Select } from "@/components/admin-fields";
-import { Avatar, Badge, Card, PageHeader, Table, fa } from "@/components/ui";
+import { Avatar, Badge, Card, PageHeader, Table, buttonCls, fa } from "@/components/ui";
+import { FileDown } from "lucide-react";
 import { FormSkeleton } from "@/components/skeleton";
 import { addItemAction } from "../actions";
 import { InvoiceStatusBadge, categoryLabel } from "../status";
@@ -63,6 +64,9 @@ async function Invoice({ params }: { params: PageProps<"/admin/invoices/[id]">["
         }
         action={
           <>
+            <a href={`/invoice/${inv.id}`} target="_blank" rel="noopener" className={buttonCls("secondary")}>
+              <FileDown /> PDF فاکتور
+            </a>
             {canFix && <VoidForm id={inv.id} />}
             {isDraft && <ApproveButton id={inv.id} />}
           </>
