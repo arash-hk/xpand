@@ -74,6 +74,7 @@ body {
 /* Persian digits line up in tables and money columns */
 .tabular {
   font-variant-numeric: tabular-nums;
+  white-space: nowrap; /* "۱۶٬۵۰۰٬۰۰۰ تومان" stays on one line */
 }
 
 @media (prefers-reduced-motion: reduce) {

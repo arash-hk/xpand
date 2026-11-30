@@ -20,7 +20,7 @@ Next.js 16 App Router (Cache Components ON — read `node_modules/next/dist/docs
 
 ## Business decisions (from the XPand manager)
 - Invoice drafts are created on the 1st of each month for that same month (decision 2026-11-29, replaces "last day of the month for the next month"); due in 7 days; VAT 10%; billed to a person (no Moadian e-invoice); bilingual FA/EN PDF with XPand branding.
-- Late fee 1% per day on the same invoice. NOT in members' contracts yet → `Branch.lateFeeEnabled` defaults to false (seed turns it on for the demo).
+- Late fee 1% per day on the same invoice, charged on the unpaid subtotal WITHOUT tax, no grace days, no cap (manager, 2026-11-30). NOT in members' contracts yet → `Branch.lateFeeEnabled` defaults to false (seed turns it on for the demo).
 - ~50 people on shared/dedicated desks + ~50 people in 20 private offices. Meeting room: 900,000 toman/hour, no free quota; outside guests can request too.
 - Payments: mostly bank transfer today → manual entry + member-reported receipts with admin confirmation first; gateway later. Snapshot the free-market USD rate on every payment.
 - Roles: MEMBER, COMPANY_ADMIN (brand manager), BRANCH_ADMIN, SUPER_ADMIN (all branches).
@@ -43,5 +43,6 @@ OTP login (mock SMS, `src/lib/otp.ts`) + signed-cookie session (`src/lib/session
 Patterns: every page = sync shell + async content inside `<Suspense>`; forms use `ActionForm` + Server Actions returning `FormState` (`src/lib/forms.ts`); Jalali date inputs via `src/lib/jalali.ts`.
 Branch settings at `/admin/settings` (also covers the 1C late-fee rules UI). Member documents: admin-only upload/view at the member page, files under STORAGE_DIR (`src/lib/storage.ts`), served by `/admin/documents/[id]`. Phase 1A is closed. Excel import dropped (user decision 2026-11-29); members are entered by hand.
 
-## Next up (phase 1B)
-Monthly invoice drafts from active contracts, manual items + catalog, approval queue, invoice list, bilingual PDF.
+## Phase 1B (2026-11-30): invoices
+`src/lib/invoicing.ts` (DB) + `billing.ts` (pure). Periods are JALALI months; drafts for a month are built from contracts (one invoice per billed member, prorated rent lines) by `generateDrafts` (button on `/admin/invoices`, safe to rerun). Drafts have no number; `approveInvoice` assigns `CODE-JYEAR-00001` under a branch row lock, sets issue/due/previous balance, and sends the INVOICE_ISSUED SMS. Issued invoices never change: new charges go to the member's next-month draft (`addCharge`), fixes are `voidInvoice` / `reissueInvoice` with a reason. Ledger: `src/app/admin/members/ledger.tsx` (member and brand pages).
+Next: bilingual invoice PDF (Figma first), then phase 1C (reminders, nightly late fees).

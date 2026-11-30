@@ -10,6 +10,7 @@ import { ContractStatusBadge } from "@/app/admin/contracts/status";
 import { MemberForm } from "../member-form";
 import { documentKinds } from "../document-kinds";
 import { DeleteDocumentButton, UploadForm } from "./documents-ui";
+import { Ledger } from "../ledger";
 
 export default function MemberPage(props: PageProps<"/admin/members/[id]">) {
   return (
@@ -41,6 +42,9 @@ async function Member({ params }: { params: PageProps<"/admin/members/[id]">["pa
       <Card>
         <MemberForm admin={admin} member={member} />
       </Card>
+      <div className="mt-6">
+        <Ledger userIds={[member.id]} />
+      </div>
       <Card flush className="mt-6">
         <h2 className="px-5 pt-5 pb-4 text-base font-bold text-ink">قراردادها</h2>
         <Table head={["فضا", "صورتحساب به نام", "شروع", "پایان", "ماهانه", "وضعیت"]} empty={contracts.length === 0}>

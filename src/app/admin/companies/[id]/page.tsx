@@ -8,6 +8,7 @@ import { formatJalali, formatMoney, fullName } from "@/lib/format";
 import { Badge, Card, LinkButton, PageHeader, Table } from "@/components/ui";
 import { ContractStatusBadge } from "@/app/admin/contracts/status";
 import { CompanyForm } from "../company-form";
+import { Ledger } from "@/app/admin/members/ledger";
 
 export default function CompanyPage(props: PageProps<"/admin/companies/[id]">) {
   return (
@@ -81,6 +82,9 @@ async function Company({ params }: { params: PageProps<"/admin/companies/[id]">[
             ))}
           </Table>
         </Card>
+      </div>
+      <div className="mt-6">
+        <Ledger userIds={company.members.map((m) => m.id)} title="حساب برند (همه‌ی اعضا)" showWho />
       </div>
     </>
   );
