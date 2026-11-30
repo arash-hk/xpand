@@ -82,7 +82,7 @@ export function LoginForm({ demo }: { demo: boolean }) {
       )}
       {demo && (
         <p className="rounded-control border border-dashed border-line-strong bg-subtle p-3 text-xs leading-6 text-ink-2">
-          حالت دمو: پیامک واقعی ارسال نمی‌شود. کد در صفحه‌ی «پیامک‌ها»ی ادمین و ترمینال سرور دیده می‌شود.
+          حالت دمو: پیامک واقعی ارسال نمی‌شود. کد روی همین صفحه و در صفحه‌ی «پیامک‌ها»ی ادمین دیده می‌شود.
           <br />
           سوپر ادمین <span dir="ltr">09120000000</span> · ادمین شعبه <span dir="ltr">09120000001</span>
         </p>
