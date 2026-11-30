@@ -82,3 +82,24 @@ export function toLatinDigits(s: string): string {
 
 /** Now + n days (kept out of components so render stays pure for the linter). */
 export const daysFromNow = (n: number) => new Date(Date.now() + n * 86_400_000);
+
+/** [jy, jm] of a date in Tehran time. */
+export function jalaliMonthOf(d: Date): [number, number] {
+  const [y, m] = toJalaliInput(d).split("/").map(Number);
+  return [y, m];
+}
+
+/** First and last day of a Jalali month (UTC midnight of each Tehran calendar day). */
+export function jalaliMonthRange(jy: number, jm: number): { start: Date; end: Date } {
+  return { start: jalaliToDate(jy, jm, 1), end: jalaliToDate(jy, jm, jalaliMonthLength(jy, jm)) };
+}
+
+export function addJalaliMonths(jy: number, jm: number, n: number): [number, number] {
+  const idx = jy * 12 + (jm - 1) + n;
+  return [Math.floor(idx / 12), (idx % 12) + 1];
+}
+
+export const jalaliMonthNames = ["فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"];
+
+/** "آذر ۱۴۰۵" */
+export const jalaliMonthLabel = (jy: number, jm: number) => `${jalaliMonthNames[jm - 1]} ${jy.toLocaleString("fa-IR", { useGrouping: false })}`;

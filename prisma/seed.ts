@@ -3,7 +3,8 @@
  * All people, phone numbers and amounts are fake. Run: npm run db:seed
  */
 import { PrismaClient, Prisma, ItemCategory, PaymentMethod, SmsKind } from "@prisma/client";
-import { computeLateFee, computeTotals, invoiceNumber, type LateFeeRules } from "../src/lib/billing";
+import { computeLateFee, computeTotals, invoiceNumber, lateFeeBase, type LateFeeRules } from "../src/lib/billing";
+import { addJalaliMonths, jalaliMonthOf, jalaliMonthRange, toJalaliInput } from "../src/lib/jalali";
 import { jalaliYear } from "../src/lib/format";
 
 const db = new PrismaClient();
@@ -17,7 +18,6 @@ const between = (a: number, b: number) => a + Math.floor(rand() * (b - a + 1));
 const DAY = 86_400_000;
 const addDays = (d: Date, n: number) => new Date(d.getTime() + n * DAY);
 const monthStart = (y: number, m: number) => new Date(Date.UTC(y, m, 1, 6, 0)); // 09:30 Tehran
-const monthEnd = (y: number, m: number) => new Date(Date.UTC(y, m + 1, 0, 6, 0));
 
 const firstNames = ["علی", "مریم", "رضا", "سارا", "محمد", "نگار", "امیر", "زهرا", "حسین", "الهام", "مهدی", "نازنین", "پویا", "شیما", "کیان", "آیدا", "بهنام", "ترانه", "سینا", "مهسا", "آرش", "یاسمن", "فرهاد", "لیلا", "نیما", "پریسا", "کاوه", "هستی", "بردیا", "رها"];
 const lastNames = ["محمدی", "حسینی", "احمدی", "رضایی", "کریمی", "موسوی", "جعفری", "صادقی", "رحیمی", "نوری", "کاظمی", "اکبری", "طاهری", "شریفی", "قاسمی", "باقری", "مرادی", "یزدانی", "فراهانی", "تهرانی", "نجفی", "سلطانی", "عباسی", "زمانی", "امینی"];
@@ -163,25 +163,25 @@ async function seedBranch(cfg: BranchConfig, now: Date, rateAt: (d: Date) => big
     });
   }
 
-  // ── invoices: 3 months of history + next month's drafts ──
+  // ── invoices: two issued Jalali months + this month's drafts waiting for approval ──
+  // Rule (2026-11-29): drafts are made on the 1st of each Jalali month for that same month.
   let seq = 1;
-  const Y = now.getUTCFullYear();
-  const M = now.getUTCMonth();
-  const periods = [M - 2, M - 1, M, M + 1];
+  const [cy, cm] = jalaliMonthOf(now);
+  const periods = [-2, -1, 0];
 
-  for (const pm of periods) {
-    const pStart = monthStart(Y, pm);
-    const pEnd = monthEnd(Y, pm);
-    const issue = monthEnd(Y, pm - 1); // issued on the last day of the previous month
+  for (const n of periods) {
+    const [jy, jm] = addJalaliMonths(cy, cm, n);
+    const { start: pStart, end: pEnd } = jalaliMonthRange(jy, jm);
+    const issue = new Date(pStart.getTime() + 6 * 3_600_000); // the 1st, 09:30 Tehran
     const due = addDays(issue, branch.paymentTermDays);
-    const isDraft = issue > now;
+    const isDraft = n === 0; // this month: drafted, not approved yet (the approval queue in the demo)
 
     for (const b of billed) {
       const items: Prisma.InvoiceItemCreateWithoutInvoiceInput[] = [
         {
           category: "RENT", title: b.title, titleEn: b.titleEn, date: issue, quantity: 1,
           unitPrice: b.monthly, amount: b.monthly, taxable: true, contract: { connect: { id: b.contractId } },
-          description: `${b.spaceCode} · ${pStart.toISOString().slice(0, 10)} – ${pEnd.toISOString().slice(0, 10)}`,
+          description: `${b.spaceCode} · ${toJalaliInput(pStart)} تا ${toJalaliInput(pEnd)}`,
         },
       ];
       // extras from the previous month (fridge, prints)
@@ -199,23 +199,23 @@ async function seedBranch(cfg: BranchConfig, now: Date, rateAt: (d: Date) => big
       }
 
       const base = computeTotals(items.map((i) => ({ amount: i.amount as bigint, taxable: i.taxable ?? true, category: i.category })), branch.taxPercent);
-      const grand = base.subtotal + base.taxAmount;
+      const feeBase = lateFeeBase({ subtotal: base.subtotal, taxAmount: base.taxAmount, paidAmount: 0n }); // tax excluded
 
       // when does this member pay?
       let paidAt: Date | null = null;
       if (!isDraft) {
         if (b.profile === "ontime") paidAt = addDays(issue, between(0, 6));
         else if (b.profile === "late") paidAt = rand() < 0.4 ? addDays(issue, between(2, 6)) : addDays(due, between(2, 18));
-        else paidAt = pm === M ? null : addDays(due, between(5, 25)); // chronic: current month still unpaid
+        else paidAt = n === -1 ? null : addDays(due, between(5, 25)); // chronic: last issued month still unpaid
         if (paidAt && paidAt > now) paidAt = null; // not paid yet
       }
 
       let lateFee = 0n;
       if (!isDraft) {
         const asOf = paidAt ?? now;
-        lateFee = computeLateFee({ base: grand, dueDate: due, asOf, rules }).fee;
+        lateFee = computeLateFee({ base: feeBase, dueDate: due, asOf, rules }).fee;
         if (lateFee > 0n) {
-          const days = computeLateFee({ base: grand, dueDate: due, asOf, rules }).days;
+          const days = computeLateFee({ base: feeBase, dueDate: due, asOf, rules }).days;
           items.push({
             category: "LATE_FEE", title: `جریمه دیرکرد (${days} روز)`, titleEn: `Late fee (${days} days)`,
             date: asOf, quantity: 1, unitPrice: lateFee, amount: lateFee, taxable: false,

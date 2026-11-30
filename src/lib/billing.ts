@@ -34,8 +34,8 @@ export function daysLate(dueDate: Date, asOf: Date, graceDays: number): number {
 }
 
 /**
- * Late fee for an invoice as of a date.
- * base = the unpaid part of (subtotal + tax). The fee grows daily and is capped.
+ * Late fee for an invoice as of a date. `base` comes from lateFeeBase(): the unpaid part of the
+ * subtotal, tax excluded (XPand manager, 2026-11-30). Grows daily; optional grace days and cap.
  */
 export function computeLateFee(opts: {
   base: bigint;
@@ -53,6 +53,18 @@ export function computeLateFee(opts: {
     if (fee > cap) fee = cap;
   }
   return { days, fee };
+}
+
+/**
+ * Unpaid principal the late fee is charged on: tax and earlier late fees are excluded.
+ * A partial payment is spread over principal and tax in proportion.
+ */
+export function lateFeeBase(inv: { subtotal: bigint; taxAmount: bigint; paidAmount: bigint }): bigint {
+  const gross = inv.subtotal + inv.taxAmount;
+  if (gross <= 0n) return 0n;
+  const unpaid = gross - inv.paidAmount;
+  if (unpaid <= 0n) return 0n;
+  return (unpaid * inv.subtotal) / gross;
 }
 
 /** Status after a payment/fee change. */
