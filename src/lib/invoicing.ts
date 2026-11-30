@@ -8,6 +8,7 @@ import { computeTotals, invoiceNumber, prorate } from "@/lib/billing";
 import { jalaliYear } from "@/lib/format";
 import { addJalaliMonths, jalaliMonthOf, jalaliMonthRange, toJalaliInput } from "@/lib/jalali";
 import { sendSms } from "@/lib/sms";
+import { smsText } from "@/lib/sms-templates";
 
 type Tx = Prisma.TransactionClient;
 
@@ -42,7 +43,7 @@ export async function draftFor(tx: Tx, opts: { userId: string; branchId: string;
  * contract, prorated by days when the contract starts or ends inside the month. Safe to run again:
  * contracts already on that month's invoice are skipped.
  */
-export async function generateDrafts(opts: { branchId: string; jy: number; jm: number; actorId: string }) {
+export async function generateDrafts(opts: { branchId: string; jy: number; jm: number; actorId: string | null }) {
   const { start, end } = jalaliMonthRange(opts.jy, opts.jm);
   const contracts = await db.contract.findMany({
     where: { branchId: opts.branchId, status: { in: ["ACTIVE", "ENDED"] }, startDate: { lte: end }, OR: [{ endDate: null }, { endDate: { gte: start } }] },
@@ -138,8 +139,7 @@ export async function approveInvoice(invoiceId: string, actorId: string, now = n
     return { ok: true as const, number, mobile: inv.user.mobile, total: after.total, due: after.dueDate! };
   });
   if (!result.ok) return result;
-  const toman = (result.total / 10n).toLocaleString("fa-IR");
-  await sendSms({ kind: "INVOICE_ISSUED", to: result.mobile, invoiceId, body: `فاکتور ${result.number} به مبلغ ${toman} تومان صادر شد. سررسید: ${toJalaliInput(result.due)}. اکسپند` }).catch(() => {});
+  await sendSms({ kind: "INVOICE_ISSUED", to: result.mobile, invoiceId, tag: "issued", body: smsText.invoiceIssued(result.number, result.total, result.due) }).catch(() => {});
   return { ok: true, number: result.number };
 }
 
@@ -211,5 +211,20 @@ export async function removeCharge(itemId: string, actorId: string) {
     await recalcInvoice(tx, item.invoice.id);
     await audit(tx, { userId: actorId, action: "invoice.item.remove", entity: "Invoice", entityId: item.invoice.id, before: { title: item.title, amount: item.amount } });
     return { ok: true as const, invoiceId: item.invoice.id };
+  });
+}
+
+/** Admin forgives the late fee (with a reason); the nightly job will not add it again. */
+export async function waiveLateFee(invoiceId: string, reason: string, actorId: string) {
+  return db.$transaction(async (tx) => {
+    const inv = await tx.invoice.findUnique({ where: { id: invoiceId }, include: { items: { where: { category: "LATE_FEE" } } } });
+    if (!inv || inv.status === "DRAFT" || inv.status === "CANCELLED") return { ok: false as const, error: "این فاکتور جریمه‌ای برای بخشش ندارد." };
+    const before = inv.lateFeeAmount;
+    await tx.invoiceItem.deleteMany({ where: { invoiceId, category: "LATE_FEE" } });
+    await tx.invoice.update({ where: { id: invoiceId }, data: { lateFeeWaived: true } });
+    const after = await recalcInvoice(tx, invoiceId);
+    if (after.paidAmount >= after.total && after.total > 0n) await tx.invoice.update({ where: { id: invoiceId }, data: { status: "PAID", paidAt: new Date() } });
+    await audit(tx, { userId: actorId, action: "latefee.waive", entity: "Invoice", entityId: invoiceId, before: { lateFee: before }, after: { lateFee: 0n }, reason });
+    return { ok: true as const };
   });
 }

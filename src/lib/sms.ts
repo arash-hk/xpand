@@ -3,7 +3,7 @@
 import type { SmsKind } from "@prisma/client";
 import { db } from "@/lib/db";
 
-export type SmsMessage = { kind: SmsKind; to: string; body: string; invoiceId?: string };
+export type SmsMessage = { kind: SmsKind; to: string; body: string; invoiceId?: string; tag?: string };
 
 interface SmsProvider {
   name: string;

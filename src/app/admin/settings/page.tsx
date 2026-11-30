@@ -85,6 +85,14 @@ async function Settings({ searchParams }: { searchParams: PageProps<"/admin/sett
         </Card>
 
         <Card>
+          <h2 className="mb-1 text-base font-bold text-ink">یادآوری پیامکی</h2>
+          <p className="mb-4 text-xs text-ink-3">هر شب برای فاکتورهای پرداخت‌نشده، در این روزها نسبت به سررسید پیامک می‌رود. بعد از پرداخت، یادآوری‌ها خودکار متوقف می‌شوند.</p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input label="روزهای یادآوری" name="reminderDays" defaultValue={b.reminderDays.join(", ")} {...ltr} hint="منفی = قبل از سررسید، ۰ = روز سررسید، مثبت = بعد از آن؛ مثل -2, 0, 3, 7. خالی = بدون یادآوری" />
+          </div>
+        </Card>
+
+        <Card>
           <h2 className="mb-4 text-base font-bold text-ink">اتاق جلسات</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <MoneyInput label="نرخ ساعتی پیش‌فرض" name="meetingRoomHourly" rial={b.meetingRoomHourly} hint="برای عضو و مهمان؛ هر اتاق می‌تواند نرخ خودش را داشته باشد" />

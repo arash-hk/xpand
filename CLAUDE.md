@@ -36,7 +36,7 @@ Build pages from `src/components/ui.tsx` (PageHeader with crumbs, Card/flush, St
 After every feature: tick it in the feature list and make a git commit. If the build differs from the feature list, add a note under that item. Never add or remove feature-list items or change its structure.
 
 ## Commands
-`npm run db:up` (docker Postgres) · `npm run db:migrate` · `npm run db:seed` (wipes + recreates demo data relative to today) · `npm run dev` · `npm run build` · `npm run lint`
+`npm run db:up` (docker Postgres) · `npm run jobs:daily` (nightly jobs) · `npm run db:migrate` · `npm run db:seed` (wipes + recreates demo data relative to today) · `npm run dev` · `npm run build` · `npm run lint`
 
 ## Done: phase 1A (2026-11-29)
 OTP login (mock SMS, `src/lib/otp.ts`) + signed-cookie session (`src/lib/session.ts`), DAL in `src/lib/auth.ts` (`requireAdmin`/`requireMember`, `branchScope`), `/admin` (dashboard, occupancy, members, companies, spaces, contracts, SMS log) and `/panel`. Contracts check seat capacity per date range (`src/lib/occupancy.ts`).
@@ -45,4 +45,6 @@ Branch settings at `/admin/settings` (also covers the 1C late-fee rules UI). Mem
 
 ## Phase 1B (2026-11-30): invoices
 `src/lib/invoicing.ts` (DB) + `billing.ts` (pure). Periods are JALALI months; drafts for a month are built from contracts (one invoice per billed member, prorated rent lines) by `generateDrafts` (button on `/admin/invoices`, safe to rerun). Drafts have no number; `approveInvoice` assigns `CODE-JYEAR-00001` under a branch row lock, sets issue/due/previous balance, and sends the INVOICE_ISSUED SMS. Issued invoices never change: new charges go to the member's next-month draft (`addCharge`), fixes are `voidInvoice` / `reissueInvoice` with a reason. Ledger: `src/app/admin/members/ledger.tsx` (member and brand pages). Invoice PDF: `/invoice/[id]`, an English A4 print page ("Download PDF" = browser save as PDF), open to branch admins, the billed member and their brand manager; drafts admin-only.
-Next: phase 1C (reminders, nightly late fees).
+## Phase 1C (2026-11-30): reminders and late fees
+`src/lib/jobs.ts` runs nightly (`/api/cron/daily` with `Authorization: Bearer $CRON_SECRET`, or `npm run jobs:daily`; admin "run now" on `/admin/overdue`): day-1 drafts, mark OVERDUE, keep one LATE_FEE line per overdue invoice (skips waived, fee-off branches, pending payments), reminder SMS on `Branch.reminderDays`. SMS texts in `src/lib/sms-templates.ts`; automatic SMS are de-duplicated by `SmsLog.tag`. Waive = `waiveLateFee` (reason logged). A server crontab is still needed in production.
+Next: phase 1D (manual payments, member receipts, USD rate).

@@ -11,7 +11,7 @@ function toJson(v: unknown): Prisma.InputJsonValue | undefined {
 
 export async function audit(
   tx: Tx,
-  entry: { userId: string; action: string; entity: string; entityId: string; before?: unknown; after?: unknown; reason?: string },
+  entry: { userId: string | null; action: string; entity: string; entityId: string; before?: unknown; after?: unknown; reason?: string },
 ) {
   await tx.auditLog.create({
     data: { ...entry, before: toJson(entry.before), after: toJson(entry.after) },

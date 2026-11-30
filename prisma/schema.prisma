@@ -31,6 +31,8 @@ model Branch {
   lateFeeDailyBp    Int      @default(100) // basis points per day: 100 = 1%
   lateFeeGraceDays  Int      @default(0)
   lateFeeCapPercent Int? // max total late fee as % of the invoice; null = no cap
+  // Reminder SMS, in days relative to the due date (-2 = two days before, 3 = three days after)
+  reminderDays      Int[]    @default([-2, 0, 3, 7])
   invoiceNotice     String? // Persian notice (panel)
   invoiceNoticeEn   String? // English notice printed at the bottom of the invoice PDF
   meetingRoomHourly BigInt   @default(9000000) // rial per hour (= 900k toman)
@@ -438,9 +440,11 @@ model SmsLog {
   error       String?
   invoiceId   String?
   invoice     Invoice?  @relation(fields: [invoiceId], references: [id])
+  tag         String? // de-duplication key for automatic messages, e.g. "reminder:-2", "latefee"
   createdAt   DateTime  @default(now())
 
   @@index([invoiceId, kind])
+  @@index([invoiceId, tag])
 }
 
 model AuditLog {

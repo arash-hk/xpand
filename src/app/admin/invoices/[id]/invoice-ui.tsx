@@ -1,10 +1,10 @@
 "use client";
 import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
-import { Ban, CircleAlert, CircleCheck, FilePen, LoaderCircle, Stamp, Trash2 } from "lucide-react";
+import { Ban, CircleAlert, CircleCheck, FilePen, HandCoins, LoaderCircle, Stamp, Trash2 } from "lucide-react";
 import type { FormState } from "@/lib/forms";
 import { buttonCls, inputCls } from "@/components/styles";
-import { approveOneAction, removeItemAction, voidAction } from "../actions";
+import { approveOneAction, removeItemAction, voidAction, waiveAction } from "../actions";
 
 function Pending({ children, icon, variant = "primary" }: { children: React.ReactNode; icon: React.ReactNode; variant?: "primary" | "secondary" | "danger" }) {
   const { pending } = useFormStatus();
@@ -72,6 +72,32 @@ export function VoidForm({ id }: { id: string }) {
         <button type="button" onClick={() => setOpen(false)} className={buttonCls("ghost", "sm")}>
           انصراف
         </button>
+      </div>
+    </form>
+  );
+}
+
+/** Forgive the late fee with a reason (logged); the nightly job then leaves this invoice alone. */
+export function WaiveForm({ id }: { id: string }) {
+  const [open, setOpen] = useState(false);
+  const [state, action, pending] = useActionState<FormState, FormData>(waiveAction.bind(null, id), undefined);
+  if (state?.ok) return <p className="mt-3 flex items-center gap-1.5 text-xs text-success"><CircleCheck className="size-3.5" /> {state.ok}</p>;
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className={`${buttonCls("ghost", "sm")} mt-3 w-full text-danger`}>
+        <HandCoins /> بخشش جریمه
+      </button>
+    );
+  }
+  return (
+    <form action={action} className="mt-3 space-y-2">
+      <textarea name="reason" rows={2} required placeholder="دلیل بخشش (در لاگ ثبت می‌شود)" className={`${inputCls} h-auto py-2 text-xs`} />
+      {(state?.fieldErrors?.reason || state?.error) && <p className="text-xs text-danger">{state?.fieldErrors?.reason ?? state?.error}</p>}
+      <div className="flex gap-2">
+        <button className={buttonCls("danger", "sm")} disabled={pending}>
+          {pending ? <LoaderCircle className="animate-spin" /> : <HandCoins />} بخشیدن
+        </button>
+        <button type="button" onClick={() => setOpen(false)} className={buttonCls("ghost", "sm")}>انصراف</button>
       </div>
     </form>
   );

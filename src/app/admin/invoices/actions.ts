@@ -5,7 +5,7 @@ import type { ItemCategory } from "@prisma/client";
 import { db } from "@/lib/db";
 import { branchScope, requireAdmin, type CurrentUser } from "@/lib/auth";
 import { FieldError, int, text, toFormState, tomanToRial, type FormState } from "@/lib/forms";
-import { addCharge, approveInvoice, generateDrafts, reissueInvoice, removeCharge, voidInvoice } from "@/lib/invoicing";
+import { addCharge, approveInvoice, generateDrafts, reissueInvoice, removeCharge, voidInvoice, waiveLateFee } from "@/lib/invoicing";
 
 async function scopedInvoice(admin: CurrentUser, id: string) {
   return db.invoice.findFirst({ where: { id, ...branchScope(admin) }, select: { id: true, status: true } });
@@ -108,4 +108,18 @@ export async function removeItemAction(itemId: string) {
   if (!item) return;
   const r = await removeCharge(itemId, admin.id);
   if (r.ok) revalidatePath(`/admin/invoices/${r.invoiceId}`);
+}
+
+export async function waiveAction(id: string, _prev: FormState, fd: FormData): Promise<FormState> {
+  const admin = await requireAdmin();
+  if (!(await scopedInvoice(admin, id))) return { error: "فاکتور پیدا نشد." };
+  try {
+    const reason = text(fd, "reason", { required: "دلیل بخشش را بنویسید", max: 300 })!;
+    const r = await waiveLateFee(id, reason, admin.id);
+    if (!r.ok) return { error: r.error };
+  } catch (e) {
+    return toFormState(e);
+  }
+  revalidatePath(`/admin/invoices/${id}`);
+  return { ok: "جریمه بخشیده شد و دیگر اضافه نمی‌شود." };
 }

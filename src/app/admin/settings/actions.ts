@@ -12,6 +12,16 @@ function percentToBp(fd: FormData, name: string): number {
   return Math.round(Number(raw) * 100);
 }
 
+/** "-2, 0, 3, 7" → [-2, 0, 3, 7] (days relative to the due date). */
+function reminderDays(fd: FormData): number[] {
+  const raw = toLatinDigits(String(fd.get("reminderDays") ?? "")).replace(/[،]/g, ",").replace(/−/g, "-").trim();
+  if (!raw) return [];
+  const parts = raw.split(/[,\s]+/).filter(Boolean);
+  const nums = parts.map(Number);
+  if (nums.some((n) => !Number.isInteger(n) || n < -30 || n > 60)) throw new FieldError("reminderDays", "عددهای صحیح بین ۳۰- و ۶۰ با ویرگول جدا کنید، مثل -2, 0, 3, 7");
+  return [...new Set(nums)].sort((a, b) => a - b);
+}
+
 export async function saveBranch(branchId: string, _prev: FormState, fd: FormData): Promise<FormState> {
   const admin = await requireAdmin();
   if (admin.role !== "SUPER_ADMIN" && admin.branchId !== branchId) return { error: "به این شعبه دسترسی ندارید." };
@@ -43,6 +53,7 @@ export async function saveBranch(branchId: string, _prev: FormState, fd: FormDat
       invoiceNotice: text(fd, "invoiceNotice", { max: 500 }),
       invoiceNoticeEn: text(fd, "invoiceNoticeEn", { max: 500 }),
       meetingRoomHourly: hourly,
+      reminderDays: reminderDays(fd),
     };
 
     await db.$transaction(async (tx) => {

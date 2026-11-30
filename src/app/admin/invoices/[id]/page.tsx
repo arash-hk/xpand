@@ -12,7 +12,7 @@ import { FileDown } from "lucide-react";
 import { FormSkeleton } from "@/components/skeleton";
 import { addItemAction } from "../actions";
 import { InvoiceStatusBadge, categoryLabel } from "../status";
-import { ApproveButton, RemoveItemButton, VoidForm } from "./invoice-ui";
+import { ApproveButton, RemoveItemButton, VoidForm, WaiveForm } from "./invoice-ui";
 
 
 const actionLabel: Record<string, string> = {
@@ -22,6 +22,9 @@ const actionLabel: Record<string, string> = {
   "invoice.reissue": "ابطال برای اصلاح",
   "invoice.item.add": "افزودن آیتم",
   "invoice.item.remove": "حذف آیتم",
+  "invoice.overdue": "معوق شد",
+  "latefee.apply": "به‌روزرسانی جریمه",
+  "latefee.waive": "بخشش جریمه",
 };
 
 export default function InvoicePage(props: PageProps<"/admin/invoices/[id]">) {
@@ -157,6 +160,8 @@ async function Invoice({ params }: { params: PageProps<"/admin/invoices/[id]">["
               </>
             )}
           </dl>
+          {inv.lateFeeAmount > 0n && <WaiveForm id={inv.id} />}
+          {inv.lateFeeWaived && <p className="mt-3 text-xs text-ink-3">جریمه‌ی این فاکتور بخشیده شده است.</p>}
           {inv.payments.length > 0 && (
             <ul className="mt-4 space-y-1 border-t border-line pt-3 text-xs text-ink-2">
               {inv.payments.map((a) => (
