@@ -17,5 +17,9 @@ export const smsText = {
   paymentReceived: (amount: bigint, invoiceNumbers: string[]) =>
     `پرداخت ${toman(amount)} تومان${invoiceNumbers.length ? ` برای فاکتور ${invoiceNumbers.join("، ")}` : ""} ثبت شد. سپاس. اکسپند`,
   paymentRejected: (amount: bigint, reason: string) => `پرداخت اعلام‌شده‌ی ${toman(amount)} تومان تأیید نشد: ${reason}. لطفاً با پذیرش تماس بگیرید. اکسپند`,
+  bookingApproved: (room: string, start: Date, from: string, to: string, guest: boolean) =>
+    `رزرو ${room} برای ${toJalaliInput(start)} ساعت ${from} تا ${to} تأیید شد.${guest ? " هزینه در محل دریافت می‌شود." : " هزینه به فاکتور شما اضافه شد."} اکسپند`,
+  bookingRejected: (reason: string) => `درخواست رزرو اتاق جلسات تأیید نشد: ${reason}. اکسپند`,
+  bookingReminder: (room: string, from: string) => `یادآوری: رزرو ${room} ساعت ${from} امروز. اکسپند`,
   lateFeeApplied: (number: string) => `جریمه دیرکرد به فاکتور ${number} اضافه شد. برای جلوگیری از افزایش، لطفاً پرداخت کنید. اکسپند`,
 };

@@ -14,6 +14,7 @@
     "db:studio": "prisma studio",
     "jobs:daily": "tsx scripts/daily.ts",
     "jobs:rate": "tsx scripts/rate.ts",
+    "jobs:hourly": "tsx scripts/hourly.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {

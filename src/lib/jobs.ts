@@ -8,6 +8,7 @@ import { generateDrafts, recalcInvoice } from "@/lib/invoicing";
 import { jalaliMonthOf, parseJalali, toJalaliInput } from "@/lib/jalali";
 import { sendSms } from "@/lib/sms";
 import { fetchAndStoreRate } from "@/lib/rates";
+import { completePastBookings, sendBookingReminders } from "@/lib/bookings";
 import { smsText } from "@/lib/sms-templates";
 
 const DAY = 86_400_000;
@@ -112,6 +113,14 @@ export async function runDailyJobs(opts: { branchIds?: string[]; now?: Date; act
   const overdue = await markOverdue(branchIds, now);
   const fees = await applyLateFees(branchIds, now);
   const reminders = await sendReminders(branchIds, now);
+  await completePastBookings(now);
   const r = opts.now ? null : await fetchAndStoreRate(); // also refresh the USD rate (hourly cron does the rest)
   return { overdue, lateFees: fees.changed, lateFeeSms: fees.notified, reminders, drafts, rate: r && "rate" in r ? r.rate.toString() : null };
+}
+
+/** Hourly: USD rate and meeting-room reminders. */
+export async function runHourlyJobs(now = new Date()) {
+  const r = await fetchAndStoreRate();
+  const bookingReminders = await sendBookingReminders(now);
+  return { rate: "rate" in r ? r.rate.toString() : null, rateError: "error" in r ? r.error : null, bookingReminders };
 }

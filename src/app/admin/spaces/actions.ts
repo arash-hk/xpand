@@ -6,6 +6,7 @@ import { audit } from "@/lib/audit";
 import { branchScope, requireAdmin, resolveBranchId } from "@/lib/auth";
 import { checkbox, FieldError, int, isUniqueError, text, toFormState, tomanToRial, type FormState } from "@/lib/forms";
 import { spaceTypes } from "./labels";
+import { deleteStoredFile, detectType, MAX_UPLOAD_BYTES, saveFile } from "@/lib/storage";
 
 export async function saveSpace(id: string | null, _prev: FormState, fd: FormData): Promise<FormState> {
   const admin = await requireAdmin();
@@ -28,7 +29,17 @@ export async function saveSpace(id: string | null, _prev: FormState, fd: FormDat
       hourlyPrice: type === "MEETING_ROOM" && hourly > 0n ? hourly : null,
       amenities: (text(fd, "amenities", { max: 300 }) ?? "").split(/[,،]/).map((s) => s.trim()).filter(Boolean),
       active: before ? checkbox(fd, "active") : true,
+      photoKey: before?.photoKey ?? null,
     };
+    const photo = fd.get("photo");
+    if (photo instanceof File && photo.size > 0) {
+      if (photo.size > MAX_UPLOAD_BYTES) throw new FieldError("photo", "حجم عکس باید کمتر از ۵ مگابایت باشد");
+      const bytes = Buffer.from(await photo.arrayBuffer());
+      const t = detectType(bytes);
+      if (!t || t.ext === "pdf") throw new FieldError("photo", "عکس باید JPG یا PNG باشد");
+      if (data.photoKey) await deleteStoredFile(data.photoKey);
+      data.photoKey = await saveFile("rooms", t.ext, bytes);
+    }
 
     if (before) {
       const active = await db.contract.findMany({ where: { spaceId: before.id, status: "ACTIVE" }, select: { seats: true } });

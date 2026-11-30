@@ -54,7 +54,11 @@ export async function saveBranch(branchId: string, _prev: FormState, fd: FormDat
       invoiceNoticeEn: text(fd, "invoiceNoticeEn", { max: 500 }),
       meetingRoomHourly: hourly,
       reminderDays: reminderDays(fd),
+      openHour: int(fd, "openHour", { min: 0, max: 23 }),
+      closeHour: int(fd, "closeHour", { min: 1, max: 24 }),
+      cancelHours: int(fd, "cancelHours", { min: 0, max: 168 }),
     };
+    if (data.closeHour <= data.openHour) throw new FieldError("closeHour", "ساعت پایان باید بعد از شروع باشد");
 
     await db.$transaction(async (tx) => {
       const after = await tx.branch.update({ where: { id: branchId }, data });

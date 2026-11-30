@@ -96,6 +96,9 @@ async function Settings({ searchParams }: { searchParams: PageProps<"/admin/sett
           <h2 className="mb-4 text-base font-bold text-ink">اتاق جلسات</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <MoneyInput label="نرخ ساعتی پیش‌فرض" name="meetingRoomHourly" rial={b.meetingRoomHourly} hint="برای عضو و مهمان؛ هر اتاق می‌تواند نرخ خودش را داشته باشد" />
+            <Input label="مهلت لغو توسط عضو (ساعت قبل از شروع)" name="cancelHours" defaultValue={b.cancelHours} inputMode="numeric" {...ltr} />
+            <Input label="شروع ساعت کاری" name="openHour" defaultValue={b.openHour} inputMode="numeric" {...ltr} hint="مثلاً ۸" />
+            <Input label="پایان ساعت کاری" name="closeHour" defaultValue={b.closeHour} inputMode="numeric" {...ltr} hint="رزرو باید تا این ساعت تمام شود، مثلاً ۲۰" />
           </div>
         </Card>
       </ActionForm>

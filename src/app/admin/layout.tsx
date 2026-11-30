@@ -1,4 +1,4 @@
-import { AlarmClock, Armchair, Banknote, Building2, FileText, House, LayoutGrid, MapPinned, MessageSquare, Receipt, Settings, Users } from "lucide-react";
+import { AlarmClock, Armchair, Banknote, CalendarDays, Building2, FileText, House, LayoutGrid, MapPinned, MessageSquare, Receipt, Settings, Users } from "lucide-react";
 import { Shell, type NavItem } from "@/components/shell";
 
 const nav: NavItem[] = [
@@ -8,6 +8,7 @@ const nav: NavItem[] = [
   { href: "/admin/companies", label: "برندها", icon: <Building2 />, section: "منوی اصلی" },
   { href: "/admin/spaces", label: "فضاها", icon: <Armchair />, section: "منوی اصلی" },
   { href: "/admin/contracts", label: "قراردادها", icon: <FileText />, section: "منوی اصلی" },
+  { href: "/admin/bookings", label: "رزرو اتاق جلسات", icon: <CalendarDays />, section: "منوی اصلی" },
   { href: "/admin/invoices", label: "فاکتورها", icon: <Receipt />, section: "مالی و ارتباطات" },
   { href: "/admin/payments", label: "پرداخت‌ها", icon: <Banknote />, section: "مالی و ارتباطات" },
   { href: "/admin/overdue", label: "معوقات", icon: <AlarmClock />, section: "مالی و ارتباطات" },

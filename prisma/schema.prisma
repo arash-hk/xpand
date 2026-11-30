@@ -36,6 +36,10 @@ model Branch {
   invoiceNotice     String? // Persian notice (panel)
   invoiceNoticeEn   String? // English notice printed at the bottom of the invoice PDF
   meetingRoomHourly BigInt   @default(9000000) // rial per hour (= 900k toman)
+  // Meeting-room booking rules
+  openHour          Int      @default(8) // first bookable hour (Tehran time)
+  closeHour         Int      @default(20) // bookings must end by this hour
+  cancelHours       Int      @default(24) // members may cancel until this many hours before the start
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 
@@ -58,28 +62,30 @@ enum Role {
 }
 
 model User {
-  id         String   @id @default(cuid())
-  branchId   String? // null only for SUPER_ADMIN
-  branch     Branch?  @relation(fields: [branchId], references: [id])
-  role       Role     @default(MEMBER)
-  firstName  String
-  lastName   String
-  mobile     String   @unique // login via OTP
-  email      String?
-  nationalId String?
-  companyId  String?
-  company    Company? @relation("CompanyMembers", fields: [companyId], references: [id])
-  active     Boolean  @default(true)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  id              String   @id @default(cuid())
+  branchId        String? // null only for SUPER_ADMIN
+  branch          Branch?  @relation(fields: [branchId], references: [id])
+  role            Role     @default(MEMBER)
+  firstName       String
+  lastName        String
+  mobile          String   @unique // login via OTP
+  email           String?
+  nationalId      String?
+  companyId       String?
+  company         Company? @relation("CompanyMembers", fields: [companyId], references: [id])
+  active          Boolean  @default(true)
+  // Added by a brand manager, waiting for an admin to approve (inactive until then)
+  approvalPending Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
-  managedCompanies  Company[]  @relation("CompanyManager")
+  managedCompanies  Company[]        @relation("CompanyManager")
   contracts         Contract[]
   invoices          Invoice[]
   bookings          Booking[]
-  payments          Payment[]  @relation("PaymentPayer")
-  confirmedPayments Payment[]  @relation("PaymentConfirmer")
-  submittedPayments Payment[]  @relation("PaymentSubmitter")
+  payments          Payment[]        @relation("PaymentPayer")
+  confirmedPayments Payment[]        @relation("PaymentConfirmer")
+  submittedPayments Payment[]        @relation("PaymentSubmitter")
   auditLogs         AuditLog[]
   otpCodes          OtpCode[]
   documents         MemberDocument[] @relation("DocumentOwner")
@@ -146,6 +152,7 @@ model Space {
   basePrice   BigInt    @default(0) // monthly price in rial (hourly for meeting rooms uses branch rate unless set)
   hourlyPrice BigInt? // meeting rooms only, overrides branch rate
   amenities   String[]
+  photoKey    String? // storage key of the room photo
   active      Boolean   @default(true)
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
@@ -374,24 +381,27 @@ enum BookingStatus {
 }
 
 model Booking {
-  id          String        @id @default(cuid())
-  branchId    String
-  branch      Branch        @relation(fields: [branchId], references: [id])
-  spaceId     String
-  space       Space         @relation(fields: [spaceId], references: [id])
-  userId      String? // member; null for an outside guest
-  user        User?         @relation(fields: [userId], references: [id])
-  guestName   String?
-  guestMobile String?
-  title       String?
-  startAt     DateTime
-  endAt       DateTime
-  status      BookingStatus @default(REQUESTED)
-  price       BigInt        @default(0)
-  invoiceId   String? // invoice the cost was added to
-  invoice     Invoice?      @relation(fields: [invoiceId], references: [id])
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
+  id             String        @id @default(cuid())
+  branchId       String
+  branch         Branch        @relation(fields: [branchId], references: [id])
+  spaceId        String
+  space          Space         @relation(fields: [spaceId], references: [id])
+  userId         String? // member; null for an outside guest
+  user           User?         @relation(fields: [userId], references: [id])
+  guestName      String?
+  guestMobile    String?
+  title          String?
+  startAt        DateTime
+  endAt          DateTime
+  status         BookingStatus @default(REQUESTED)
+  price          BigInt        @default(0)
+  rejectReason   String?
+  createdById    String? // who entered it (member, admin, or null for a public guest request)
+  reminderSentAt DateTime?
+  invoiceId      String? // invoice the cost was added to
+  invoice        Invoice?      @relation(fields: [invoiceId], references: [id])
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
 
   @@index([spaceId, startAt])
 }
