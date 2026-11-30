@@ -80,7 +80,7 @@ export function Badge({ tone = "gray", children, dot = true }: { tone?: Tone; ch
 /** Latin code such as "Unit 01" in a small outlined chip. */
 export function Code({ children }: { children: ReactNode }) {
   return (
-    <span dir="ltr" className="inline-block rounded-lg border border-line bg-canvas px-2 py-0.5 font-mono text-xs text-ink-2">
+    <span dir="ltr" className="inline-block rounded-lg border border-line bg-canvas px-2 py-0.5 font-mono text-xs whitespace-nowrap text-ink-2">
       {children}
     </span>
   );

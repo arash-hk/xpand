@@ -7,6 +7,7 @@ import { computeLateFee, deriveStatus, lateFeeBase } from "@/lib/billing";
 import { generateDrafts, recalcInvoice } from "@/lib/invoicing";
 import { jalaliMonthOf, parseJalali, toJalaliInput } from "@/lib/jalali";
 import { sendSms } from "@/lib/sms";
+import { fetchAndStoreRate } from "@/lib/rates";
 import { smsText } from "@/lib/sms-templates";
 
 const DAY = 86_400_000;
@@ -102,7 +103,7 @@ export async function monthlyDrafts(branchIds: string[], now: Date, actorId: str
   return created;
 }
 
-export type DailyResult = { overdue: number; lateFees: number; lateFeeSms: number; reminders: number; drafts: number | null };
+export type DailyResult = { overdue: number; lateFees: number; lateFeeSms: number; reminders: number; drafts: number | null; rate: string | null };
 
 export async function runDailyJobs(opts: { branchIds?: string[]; now?: Date; actorId?: string | null } = {}): Promise<DailyResult> {
   const now = opts.now ?? new Date();
@@ -111,5 +112,6 @@ export async function runDailyJobs(opts: { branchIds?: string[]; now?: Date; act
   const overdue = await markOverdue(branchIds, now);
   const fees = await applyLateFees(branchIds, now);
   const reminders = await sendReminders(branchIds, now);
-  return { overdue, lateFees: fees.changed, lateFeeSms: fees.notified, reminders, drafts };
+  const r = opts.now ? null : await fetchAndStoreRate(); // also refresh the USD rate (hourly cron does the rest)
+  return { overdue, lateFees: fees.changed, lateFeeSms: fees.notified, reminders, drafts, rate: r && "rate" in r ? r.rate.toString() : null };
 }

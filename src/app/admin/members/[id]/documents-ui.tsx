@@ -1,12 +1,14 @@
 "use client";
 import { useActionState, useEffect, useRef } from "react";
 import { btnCls, btnGhostCls, inputCls } from "@/components/styles";
+import { useHydrated } from "@/components/use-hydrated";
 import { deleteDocument, uploadDocument, type UploadState } from "../documents";
 import { documentKinds } from "../document-kinds";
 
 export function UploadForm({ userId }: { userId: string }) {
   const [state, action, pending] = useActionState<UploadState, FormData>(uploadDocument.bind(null, userId), undefined);
   const form = useRef<HTMLFormElement>(null);
+  const ready = useHydrated();
   useEffect(() => {
     if (state?.ok) form.current?.reset(); // clear the picked file after a successful upload
   }, [state?.ok, state?.at]);
@@ -31,7 +33,7 @@ export function UploadForm({ userId }: { userId: string }) {
         <span className="mb-1.5 block font-medium text-ink-2">فایل</span>
         <input name="file" type="file" accept="application/pdf,image/jpeg,image/png" className={`${inputCls} file:ml-3 file:rounded-lg file:border-0 file:bg-brand-50 file:px-3 file:py-1 file:text-ink`} />
       </label>
-      <button className={btnCls} disabled={pending}>
+      <button className={btnCls} disabled={pending || !ready}>
         {pending ? "در حال آپلود…" : "آپلود"}
       </button>
       <p className="text-xs text-ink-3 sm:col-span-4">PDF، JPG یا PNG، حداکثر ۵ مگابایت. فقط ادمین‌های همین شعبه می‌توانند مدارک را ببینند.</p>

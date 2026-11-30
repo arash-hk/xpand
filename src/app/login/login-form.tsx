@@ -3,9 +3,11 @@ import { useActionState } from "react";
 import { loginAction, type LoginState } from "./actions";
 import { CircleAlert, CircleCheck, LoaderCircle } from "lucide-react";
 import { buttonCls, inputCls } from "@/components/styles";
+import { useHydrated } from "@/components/use-hydrated";
 
 export function LoginForm({ demo }: { demo: boolean }) {
   const [state, action, pending] = useActionState<LoginState, FormData>(loginAction, { step: "mobile" });
+  const ready = useHydrated();
 
   return (
     <form action={action} className="space-y-5" noValidate>
@@ -25,7 +27,7 @@ export function LoginForm({ demo }: { demo: boolean }) {
               autoFocus
             />
           </label>
-          <button name="intent" value="send" className={`${buttonCls("primary")} h-12 w-full`} disabled={pending}>
+          <button name="intent" value="send" className={`${buttonCls("primary")} h-12 w-full`} disabled={pending || !ready}>
             {pending && <LoaderCircle className="animate-spin" />}
             {pending ? "در حال ارسال…" : "دریافت کد ورود"}
           </button>
@@ -49,12 +51,12 @@ export function LoginForm({ demo }: { demo: boolean }) {
               autoFocus
             />
           </label>
-          <button name="intent" value="verify" className={`${buttonCls("primary")} h-12 w-full`} disabled={pending}>
+          <button name="intent" value="verify" className={`${buttonCls("primary")} h-12 w-full`} disabled={pending || !ready}>
             {pending && <LoaderCircle className="animate-spin" />}
             {pending ? "در حال بررسی…" : "ورود"}
           </button>
           <div className="flex gap-2">
-            <button name="intent" value="resend" className={`${buttonCls("ghost")} flex-1`} disabled={pending}>
+            <button name="intent" value="resend" className={`${buttonCls("ghost")} flex-1`} disabled={pending || !ready}>
               ارسال دوباره
             </button>
             <button type="button" className={`${buttonCls("ghost")} flex-1`} onClick={() => window.location.reload()}>

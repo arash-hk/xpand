@@ -13,6 +13,7 @@
     "db:reset": "prisma migrate reset --force",
     "db:studio": "prisma studio",
     "jobs:daily": "tsx scripts/daily.ts",
+    "jobs:rate": "tsx scripts/rate.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {

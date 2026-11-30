@@ -11,6 +11,8 @@ import { Avatar, Badge, Card, PageHeader, Table, buttonCls, fa } from "@/compone
 import { FileDown } from "lucide-react";
 import { FormSkeleton } from "@/components/skeleton";
 import { addItemAction } from "../actions";
+import { recordPaymentAction } from "@/app/admin/payments/actions";
+import { PaymentFields } from "@/app/admin/payments/payment-fields";
 import { InvoiceStatusBadge, categoryLabel } from "../status";
 import { ApproveButton, RemoveItemButton, VoidForm, WaiveForm } from "./invoice-ui";
 
@@ -174,6 +176,16 @@ async function Invoice({ params }: { params: PageProps<"/admin/invoices/[id]">["
           )}
         </Card>
       </div>
+
+      {!isDraft && inv.status !== "CANCELLED" && remaining > 0n && (
+        <Card className="mt-6">
+          <h2 className="mb-1 text-base font-bold text-ink">ثبت پرداخت</h2>
+          <p className="mb-4 text-xs text-ink-3">پرداختی که در حساب بانک دیده‌اید. اول به همین فاکتور می‌خورد؛ اگر بیشتر باشد، به فاکتورهای باز دیگر همین عضو.</p>
+          <ActionForm action={recordPaymentAction.bind(null, inv.id)} submitLabel="ثبت پرداخت" className="grid gap-4 sm:grid-cols-3">
+            <PaymentFields defaultAmount={remaining} />
+          </ActionForm>
+        </Card>
+      )}
 
       {inv.status !== "CANCELLED" && (
         <Card className="mt-6">

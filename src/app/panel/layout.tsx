@@ -1,7 +1,10 @@
-import { House } from "lucide-react";
+import { House, Receipt } from "lucide-react";
 import { Shell, type NavItem } from "@/components/shell";
 
-const nav: NavItem[] = [{ href: "/panel", label: "خانه", icon: <House /> }];
+const nav: NavItem[] = [
+  { href: "/panel", label: "خانه", icon: <House /> },
+  { href: "/panel/invoices", label: "فاکتورها و پرداخت", icon: <Receipt /> },
+];
 
 export default function PanelLayout({ children }: LayoutProps<"/panel">) {
   return (

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { db } from "@/lib/db";
 import { requireMember } from "@/lib/auth";
 import { formatJalali, formatMoney, fullName } from "@/lib/format";
@@ -72,7 +73,13 @@ async function Home() {
 
       <Card className="mt-6">
         <h2 className="mb-1 text-base font-bold text-ink">فاکتورها و پرداخت</h2>
-        <p className="text-sm text-ink-2">به‌زودی: فاکتورها، ثبت رسید پرداخت و رزرو اتاق جلسات از همین پنل.</p>
+        <p className="text-sm text-ink-2">
+          فاکتورها، پرداخت آنلاین و اعلام حواله در{" "}
+          <Link href="/panel/invoices" className="font-semibold text-brand-600 hover:underline">
+            فاکتورها و پرداخت
+          </Link>
+          . رزرو اتاق جلسات به‌زودی.
+        </p>
       </Card>
     </>
   );

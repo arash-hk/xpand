@@ -14,5 +14,8 @@ export const smsText = {
     `فاکتور ${number} ${days.toLocaleString("fa-IR")} روز از سررسید گذشته است. مانده: ${toman(remaining)} تومان.${lateFee ? " روزانه ۱٪ جریمه دیرکرد اضافه می‌شود." : ""} اکسپند`,
   manualOverdue: (count: number, remaining: bigint) =>
     `اکسپند: ${count.toLocaleString("fa-IR")} فاکتور معوق به مبلغ ${toman(remaining)} تومان دارید. لطفاً پرداخت را انجام دهید یا با پذیرش تماس بگیرید.`,
+  paymentReceived: (amount: bigint, invoiceNumbers: string[]) =>
+    `پرداخت ${toman(amount)} تومان${invoiceNumbers.length ? ` برای فاکتور ${invoiceNumbers.join("، ")}` : ""} ثبت شد. سپاس. اکسپند`,
+  paymentRejected: (amount: bigint, reason: string) => `پرداخت اعلام‌شده‌ی ${toman(amount)} تومان تأیید نشد: ${reason}. لطفاً با پذیرش تماس بگیرید. اکسپند`,
   lateFeeApplied: (number: string) => `جریمه دیرکرد به فاکتور ${number} اضافه شد. برای جلوگیری از افزایش، لطفاً پرداخت کنید. اکسپند`,
 };

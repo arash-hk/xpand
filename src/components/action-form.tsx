@@ -5,6 +5,7 @@ import { createContext, startTransition, useActionState, useContext, type ReactN
 import type { FormState } from "@/lib/forms";
 import { CircleAlert, CircleCheck, LoaderCircle } from "lucide-react";
 import { buttonCls } from "@/components/styles";
+import { useHydrated } from "@/components/use-hydrated";
 
 const ErrorsCtx = createContext<Record<string, string>>({});
 
@@ -20,6 +21,8 @@ export function ActionForm({
   className?: string;
 }) {
   const [state, formAction, pending] = useActionState(action, undefined);
+  // Until hydrated the button stays disabled: a pre-hydration submit would fall back to a full-page POST.
+  const hydrated = useHydrated();
   return (
     <form
       action={formAction} // still works before hydration; never falls back to a GET with the fields in the URL
@@ -46,7 +49,7 @@ export function ActionForm({
         </p>
       )}
       <div className="mt-6 flex items-center gap-3 border-t border-line pt-5">
-        <button type="submit" className={buttonCls("primary")} disabled={pending}>
+        <button type="submit" className={buttonCls("primary")} disabled={pending || !hydrated}>
           {pending && <LoaderCircle className="animate-spin" />}
           {pending ? "در حال ذخیره…" : submitLabel}
         </button>
