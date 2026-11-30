@@ -10,7 +10,7 @@ const MAX_CODES_PER_HOUR = 6;
 
 const hash = (code: string) => createHmac("sha256", process.env.AUTH_SECRET ?? "").update(code).digest("hex");
 
-export type RequestResult = { ok: true } | { ok: false; error: string; retryIn?: number };
+export type RequestResult = { ok: true; demoCode?: string } | { ok: false; error: string; retryIn?: number };
 
 /** Sends a code to an existing, active user. Unknown numbers get the same answer, to avoid leaking who is a member. */
 export async function requestOtp(mobile: string, now = new Date()): Promise<RequestResult> {
@@ -32,7 +32,9 @@ export async function requestOtp(mobile: string, now = new Date()): Promise<Requ
     db.otpCode.create({ data: { userId: user.id, codeHash: hash(code), expiresAt: new Date(now.getTime() + OTP_TTL_SECONDS * 1000) } }),
   ]);
   await sendSms({ kind: "OTP", to: mobile, body: `کد ورود اکسپند: ${code}` });
-  return { ok: true };
+  // Demo servers without an SMS panel: show the code on screen. Never with a real SMS provider.
+  const demo = process.env.DEMO_SHOW_OTP === "true" && (process.env.SMS_PROVIDER ?? "mock") === "mock";
+  return demo ? { ok: true, demoCode: code } : { ok: true };
 }
 
 /** Returns the user id when the code is right; counts wrong tries and burns the code after MAX_ATTEMPTS. */

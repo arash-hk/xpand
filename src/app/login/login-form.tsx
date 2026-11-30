@@ -70,6 +70,11 @@ export function LoginForm({ demo }: { demo: boolean }) {
           <CircleCheck className="size-4 shrink-0" /> {state.info}
         </p>
       )}
+      {state.demoCode && state.step === "code" && (
+        <p className="rounded-control border border-dashed border-copper bg-copper-soft px-3 py-2.5 text-sm text-ink">
+          حالت دمو (پنل پیامکی وصل نیست): کد شما <b dir="ltr" className="font-mono text-base tracking-widest">{state.demoCode}</b>
+        </p>
+      )}
       {state.error && (
         <p role="alert" className="flex items-center gap-2 rounded-control bg-danger-bg px-3 py-2.5 text-sm text-danger">
           <CircleAlert className="size-4 shrink-0" /> {state.error}

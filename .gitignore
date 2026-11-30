@@ -43,3 +43,6 @@ next-env.d.ts
 
 # uploaded member documents (local storage)
 /storage/
+
+# server backups
+/backups/

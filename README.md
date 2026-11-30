@@ -23,6 +23,8 @@ npm run dev               # http://localhost:3000
 
 چک‌لیست تست فاز ۱الف: `docs/test-phase-1a.md`
 
+راه‌اندازی روی سرور: `docs/deploy.md` · سناریوی دمو: `docs/demo-script.md`
+
 ## داده‌ی نمونه
 
 `prisma/seed.ts` هر بار همه‌چیز را پاک و از نو می‌سازد، نسبت به تاریخ امروز:

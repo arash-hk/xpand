@@ -28,6 +28,9 @@ Next.js 16 App Router (Cache Components ON — read `node_modules/next/dist/docs
 ## Multi-branch (2026-11-29, pulled forward from phase 3)
 Super admin picks a branch in the sidebar switcher (cookie `xp_branch`, empty = all branches); `getCurrentUser().viewBranchId` carries it and `branchScope()` / `resolveBranchId()` honour it, so every admin page and action is branch-aware with no extra code. `/admin/branches` (super admin only): branch cards, new branch (billing defaults copied from the first branch, late fee off), branch admins (add / cut access). Seed has two branches: THR and VNK (admin 09120000002).
 
+## Deployment (2026-11-30)
+Docker: `Dockerfile` + `docker-compose.prod.yml` (app, postgres, caddy for HTTPS, ops = crond for `/api/cron/hourly` + `/api/cron/daily` + nightly `deploy/ops/backup.sh`). Restore: `deploy/restore.sh`. Health: `/api/health`. Guide (Persian): `docs/deploy.md`; owner demo walkthrough: `docs/demo-script.md`. `DEMO_SHOW_OTP=true` shows the mock login code on screen (only while SMS_PROVIDER=mock). No host bought yet; Docker image not test-built locally (no Docker on the dev Mac) — first server build is the real test.
+
 ## UI kit (redesign 2026-11-29)
 Visual source: Figma "XPand — UI direction" (https://www.figma.com/design/svoQQTRmCopZVk4ae6uotc). Tokens live in `globals.css` (`canvas`, `surface`, `line`, `ink`/`ink-2`/`ink-3`, `copper`, `side-*`, status colors) with the same names as the Figma variables; never use raw hex in components.
 Build pages from `src/components/ui.tsx` (PageHeader with crumbs, Card/flush, StatCard, Table, Badge, Code, Avatar, EmptyState, Toolbar), `tabs.tsx` (LinkTabs), `pager.tsx`, `search-box.tsx` and `skeleton.tsx` fallbacks. Icons: `lucide-react`. Figma only for screens with a new pattern (invoice PDF, booking calendar); everything else straight in code.

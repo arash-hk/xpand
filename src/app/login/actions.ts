@@ -8,7 +8,7 @@ import { toLatinDigits } from "@/lib/jalali";
 import { requestOtp, verifyOtp } from "@/lib/otp";
 import { createSession, deleteSession } from "@/lib/session";
 
-export type LoginState = { step: "mobile" | "code"; mobile?: string; error?: string; info?: string };
+export type LoginState = { step: "mobile" | "code"; mobile?: string; error?: string; info?: string; demoCode?: string };
 
 export async function loginAction(prev: LoginState, fd: FormData): Promise<LoginState> {
   const intent = fd.get("intent");
@@ -22,7 +22,7 @@ export async function loginAction(prev: LoginState, fd: FormData): Promise<Login
     }
     const r = await requestOtp(m);
     if (!r.ok) return { step: intent === "resend" ? "code" : "mobile", mobile: m, error: r.error };
-    return { step: "code", mobile: m, info: "اگر این شماره عضو اکسپند باشد، کد ورود پیامک شد." };
+    return { step: "code", mobile: m, info: "اگر این شماره عضو اکسپند باشد، کد ورود پیامک شد.", demoCode: r.demoCode };
   }
 
   if (intent === "verify") {
