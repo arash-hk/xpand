@@ -1,5 +1,6 @@
 "use server";
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import type { Role } from "@prisma/client";
 import { db } from "@/lib/db";
 import { audit } from "@/lib/audit";
@@ -58,4 +59,17 @@ export async function saveMember(id: string | null, _prev: FormState, fd: FormDa
   }
   if (!id) redirect(`/admin/members/${saved}`);
   return { ok: "ذخیره شد." };
+}
+
+/** Approve or turn down a member that a brand manager asked to add. */
+export async function decideRequestAction(id: string, approve: boolean) {
+  const admin = await requireAdmin();
+  const u = await db.user.findFirst({ where: { id, approvalPending: true, ...branchScope(admin) } });
+  if (!u) return;
+  await db.$transaction(async (tx) => {
+    await tx.user.update({ where: { id }, data: { approvalPending: false, active: approve } });
+    await audit(tx, { userId: admin.id, action: approve ? "member.request.approve" : "member.request.reject", entity: "User", entityId: id });
+  });
+  revalidatePath(`/admin/members/${id}`);
+  revalidatePath("/admin/members");
 }

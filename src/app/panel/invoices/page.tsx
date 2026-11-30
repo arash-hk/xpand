@@ -8,6 +8,7 @@ import { jalaliMonthLabel, jalaliMonthOf } from "@/lib/jalali";
 import { Card, Code, EmptyState, PageHeader, Table, buttonCls } from "@/components/ui";
 import { TableSkeleton } from "@/components/skeleton";
 import { one } from "@/components/pager";
+import { ExportForm } from "@/components/export-form";
 import { InvoiceStatusBadge } from "@/app/admin/invoices/status";
 import { PaymentStatusBadge, methodLabel } from "@/app/admin/payments/labels";
 
@@ -115,7 +116,8 @@ async function Invoices({ searchParams }: { searchParams: PageProps<"/panel/invo
 
       {payments.length > 0 && (
         <Card flush className="mt-6">
-          <h2 className="px-5 pt-5 pb-4 text-base font-bold text-ink">پرداخت‌های من</h2>
+          <h2 className="px-5 pt-5 pb-3 text-base font-bold text-ink">پرداخت‌های من</h2>
+          <ExportForm kind="payments" />
           <Table head={["تاریخ", "مبلغ", "روش", "وضعیت"]} minWidth={520}>
             {payments.map((p) => (
               <tr key={p.id}>

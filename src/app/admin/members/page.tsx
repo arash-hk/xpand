@@ -87,7 +87,7 @@ async function Stats() {
   );
 }
 
-const statusTabs = ["all", "active", "inactive", "debtor"] as const;
+const statusTabs = ["all", "active", "inactive", "debtor", "pending"] as const;
 type Status = (typeof statusTabs)[number];
 
 async function Members({ searchParams }: { searchParams: PageProps<"/admin/members">["searchParams"] }) {
@@ -114,6 +114,7 @@ async function Members({ searchParams }: { searchParams: PageProps<"/admin/membe
     active: { active: true },
     inactive: { active: false },
     debtor: { invoices: { some: { status: "OVERDUE" } } },
+    pending: { approvalPending: true },
   };
   const where = { ...base, ...filters[status] };
 
@@ -136,7 +137,7 @@ async function Members({ searchParams }: { searchParams: PageProps<"/admin/membe
       take: PAGE_SIZE,
     }),
   ]);
-  const labels: Record<Status, string> = { all: "همه", active: "فعال", inactive: "غیرفعال", debtor: "بدهکار" };
+  const labels: Record<Status, string> = { all: "همه", active: "فعال", inactive: "غیرفعال", debtor: "بدهکار", pending: "درخواست مدیر برند" };
   const allBranches = admin.role === "SUPER_ADMIN" && !admin.viewBranchId; // show which branch each member is in
 
   return (
@@ -177,7 +178,7 @@ async function Members({ searchParams }: { searchParams: PageProps<"/admin/membe
                         <span className="font-semibold text-ink hover:text-brand-600">{fullName(m)}</span>
                         {isManager && <Badge tone="brand">مدیر برند</Badge>}
                         {m.role === "BRANCH_ADMIN" && <Badge tone="copper">ادمین</Badge>}
-                        {!m.active && <Badge>غیرفعال</Badge>}
+                        {m.approvalPending ? <Badge tone="amber">در انتظار تأیید</Badge> : !m.active && <Badge>غیرفعال</Badge>}
                         {allBranches && m.branch && <Code>{m.branch.code}</Code>}
                       </span>
                       <span dir="ltr" className="block text-right font-mono text-xs tracking-wide text-ink-3">

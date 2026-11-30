@@ -36,7 +36,7 @@ Build pages from `src/components/ui.tsx` (PageHeader with crumbs, Card/flush, St
 After every feature: tick it in the feature list and make a git commit. If the build differs from the feature list, add a note under that item. Never add or remove feature-list items or change its structure.
 
 ## Commands
-`npm run db:up` (docker Postgres) · `npm run jobs:daily` (nightly jobs) · `npm run db:migrate` · `npm run db:seed` (wipes + recreates demo data relative to today) · `npm run dev` · `npm run build` · `npm run lint`
+`npm run db:up` (docker Postgres) · `npm run jobs:daily` (nightly) · `npm run jobs:hourly` (rate + booking reminders) · `npm run db:migrate` · `npm run db:seed` (wipes + recreates demo data relative to today) · `npm run dev` · `npm run build` · `npm run lint`
 
 ## Done: phase 1A (2026-11-29)
 OTP login (mock SMS, `src/lib/otp.ts`) + signed-cookie session (`src/lib/session.ts`), DAL in `src/lib/auth.ts` (`requireAdmin`/`requireMember`, `branchScope`), `/admin` (dashboard, occupancy, members, companies, spaces, contracts, SMS log) and `/panel`. Contracts check seat capacity per date range (`src/lib/occupancy.ts`).
@@ -50,4 +50,6 @@ Branch settings at `/admin/settings` (also covers the 1C late-fee rules UI). Mem
 ## Phase 1D (2026-11-30): payments and USD rate
 `src/lib/payments.ts`: `recordPayment` (admin, confirmed at once), `reportPayment` (member, PENDING with receipt), `confirmPayment` / `rejectPayment`; allocation oldest-open-first (`planAllocation`), leftover = account credit; every confirmed payment snapshots the USD rate at `paidAt` (`src/lib/rates.ts`, RATE_PROVIDER, hourly `/api/cron/rate` or `npm run jobs:rate`). Gateway: `src/lib/gateway.ts` (PAYMENT_GATEWAY=mock → `/pay/mock/<authority>`, callback `/api/pay/callback`, idempotent on `gatewayAuthority`, per-transaction cap PAYMENT_MAX_RIAL). Receipts served by `/receipts/[id]`. Admin: `/admin/payments` (+ form on invoice page); member: `/panel/invoices`.
 Forms keep their submit button disabled until hydration (`useHydrated`): a pre-hydration submit falls back to a full-page POST whose response breaks with Cache Components.
-Next: phase 2 (meeting room booking, announcements, rest of member panel).
+## Phase 2 (2026-11-30): bookings, announcements, member panel
+`src/lib/bookings.ts`: 30-minute slots inside `Branch.openHour..closeHour` (Tehran, +03:30), overlap check under a room row lock, approve → MEETING_ROOM line on the member's draft (next month's if this month is issued), guests pay on site, member cancel until `Branch.cancelHours`, 1-hour reminder in `runHourlyJobs` (`/api/cron/hourly`, `npm run jobs:hourly`). Calendar UI: `src/components/booking-calendar.tsx` + `src/lib/week.ts`; pages `/panel/bookings`, `/admin/bookings`, public `/book`. Announcements `/admin/announcements` (optional one-time SMS to all active members). Member panel: dashboard, profile (email only), CSV exports `/panel/export/{payments|bookings}`, brand manager teammate requests (`User.approvalPending`, approved on the admin member page).
+Not built: ParadiseHub benchmark, guest online payment, announcement → invoice notice, PDF export of history.

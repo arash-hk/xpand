@@ -11,6 +11,8 @@ import { MemberForm } from "../member-form";
 import { documentKinds } from "../document-kinds";
 import { DeleteDocumentButton, UploadForm } from "./documents-ui";
 import { Ledger } from "../ledger";
+import { decideRequestAction } from "../actions";
+import { buttonCls } from "@/components/styles";
 
 export default function MemberPage(props: PageProps<"/admin/members/[id]">) {
   return (
@@ -39,6 +41,19 @@ async function Member({ params }: { params: PageProps<"/admin/members/[id]">["pa
         crumbs={[{ href: "/admin/members", label: "اعضا" }]}
         action={<LinkButton href={`/admin/contracts/new?userId=${member.id}`}>قرارداد جدید</LinkButton>}
       />
+      {member.approvalPending && (
+        <Card className="mb-6 flex flex-wrap items-center justify-between gap-3 bg-warning-bg/50">
+          <span className="text-sm text-ink">مدیر برند درخواست اضافه شدن این عضو را داده است.</span>
+          <span className="flex gap-2">
+            <form action={decideRequestAction.bind(null, member.id, false)}>
+              <button className={buttonCls("secondary", "sm")}>رد درخواست</button>
+            </form>
+            <form action={decideRequestAction.bind(null, member.id, true)}>
+              <button className={buttonCls("primary", "sm")}>تأیید و فعال کردن</button>
+            </form>
+          </span>
+        </Card>
+      )}
       <Card>
         <MemberForm admin={admin} member={member} />
       </Card>

@@ -9,6 +9,7 @@ import { Card, EmptyState, PageHeader, Table } from "@/components/ui";
 import { GridSkeleton } from "@/components/skeleton";
 import { WeekNav } from "@/components/week-nav";
 import { one } from "@/components/pager";
+import { ExportForm } from "@/components/export-form";
 import { BookingStatusBadge } from "@/app/admin/bookings/labels";
 import { memberBookAction, memberCancelAction } from "./actions";
 import { CancelButton } from "./cancel-button";
@@ -65,7 +66,8 @@ async function Bookings({ searchParams }: { searchParams: PageProps<"/panel/book
       </BookingCalendar>
 
       <Card flush className="mt-6">
-        <h2 className="px-5 pt-5 pb-4 text-base font-bold text-ink">رزروهای من</h2>
+        <h2 className="px-5 pt-5 pb-3 text-base font-bold text-ink">رزروهای من</h2>
+        <ExportForm kind="bookings" />
         {mine.length ? (
           <Table head={["اتاق", "تاریخ", "ساعت", "هزینه", "وضعیت", ""]} minWidth={640}>
             {mine.map((b) => (
