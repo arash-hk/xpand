@@ -1,4 +1,4 @@
-// SMS behind one interface. "mock" stores the message in SmsLog (status SENT) and prints it in dev. Every send also logs one line (no body).
+// SMS behind one interface. "mock" stores the message in SmsLog (status SENT) and prints the full text to the logs. Every send also logs one line (no body).
 // A real provider only needs a new SmsProvider implementation selected by SMS_PROVIDER.
 import type { SmsKind } from "@prisma/client";
 import { db } from "@/lib/db";
@@ -14,7 +14,9 @@ interface SmsProvider {
 const mockProvider: SmsProvider = {
   name: "mock",
   async send(msg) {
-    if (process.env.NODE_ENV !== "production") console.log(`[sms:mock] ${msg.to}: ${msg.body}`);
+    // No real SMS panel yet: print the full text (login codes included) so admins can read it in the server logs.
+    // Real providers never log the body.
+    logEvent("sms.mock", { to: msg.to, kind: msg.kind, body: msg.body });
     return {};
   },
 };
