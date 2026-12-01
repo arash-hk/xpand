@@ -141,7 +141,7 @@ export function StatCard({ label, value, unit, note, noteTone = "gray", icon, hr
 /** Data table. Rows are plain <tr>/<td>; spacing, borders and hover come from here. */
 export function Table({ head, children, empty, emptyText, minWidth = 640 }: { head: ReactNode[]; children: ReactNode; empty?: boolean; emptyText?: string; minWidth?: number }) {
   return (
-    <div className="overflow-x-auto">
+    <div className="no-scrollbar overflow-x-auto">
       <table
         style={{ minWidth }}
         className="w-full text-sm [&_td]:px-4 [&_td]:py-3.5 [&_td]:align-middle [&_td:first-child]:ps-5 [&_td:last-child]:pe-5 [&_td[dir=ltr]]:text-right [&_tbody_tr]:border-t [&_tbody_tr]:border-line [&_tbody_tr]:transition-colors [&_tbody_tr:hover]:bg-subtle"

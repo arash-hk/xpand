@@ -77,6 +77,17 @@ body {
   white-space: nowrap; /* "۱۶٬۵۰۰٬۰۰۰ تومان" stays on one line */
 }
 
+/* Keep scrolling, hide the scrollbar — used on the sidebar nav and dropdowns. */
+.no-scrollbar {
+  -ms-overflow-style: none; /* IE/Edge */
+  scrollbar-width: none; /* Firefox */
+}
+.no-scrollbar::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none; /* Chrome/Safari */
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

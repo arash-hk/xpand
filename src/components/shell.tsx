@@ -57,7 +57,7 @@ export function Shell({ title, nav, children }: { title: string; nav: NavItem[];
         <BrandBlock fallback={brand} />
       </Suspense>
 
-      <nav className="mt-2 flex flex-1 flex-col gap-1 overflow-y-auto" aria-label="منوی اصلی">
+      <nav className="no-scrollbar mt-2 flex flex-1 flex-col gap-1 overflow-y-auto" aria-label="منوی اصلی">
         {sections.map((s) => (
           <div key={s} className="flex flex-col gap-1">
             {s && <span className="px-3 pt-5 pb-1.5 text-[11px] font-semibold text-side-muted">{s}</span>}

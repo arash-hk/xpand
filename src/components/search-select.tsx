@@ -124,7 +124,7 @@ export function SearchSelect({
           id={listId}
           role="listbox"
           tabIndex={-1}
-          className="absolute inset-x-0 top-full z-30 mt-1.5 max-h-72 overflow-y-auto rounded-control border border-line bg-surface p-1 shadow-[0_12px_32px_-8px_rgb(51_33_26/0.18)]"
+          className="no-scrollbar absolute inset-x-0 top-full z-30 mt-1.5 max-h-72 overflow-y-auto rounded-control border border-line bg-surface p-1 shadow-[0_12px_32px_-8px_rgb(51_33_26/0.18)]"
         >
           {shown.length === 0 && <li className="px-3 py-6 text-center text-sm text-ink-3">موردی پیدا نشد</li>}
           {shown.map((o, i) => (
