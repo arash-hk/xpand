@@ -5,7 +5,7 @@ import { CircleAlert, CircleCheck, LoaderCircle } from "lucide-react";
 import { buttonCls, inputCls } from "@/components/styles";
 import { useHydrated } from "@/components/use-hydrated";
 
-export function LoginForm({ demo }: { demo: boolean }) {
+export function LoginForm({ demo, master }: { demo: boolean; master?: boolean }) {
   const [state, action, pending] = useActionState<LoginState, FormData>(loginAction, { step: "mobile" });
   const ready = useHydrated();
 
@@ -83,6 +83,12 @@ export function LoginForm({ demo }: { demo: boolean }) {
       {demo && (
         <p className="rounded-control border border-dashed border-line-strong bg-subtle p-3 text-xs leading-6 text-ink-2">
           حالت دمو: پیامک واقعی ارسال نمی‌شود. کد روی همین صفحه و در صفحه‌ی «پیامک‌ها»ی ادمین دیده می‌شود.
+          {master && (
+            <>
+              <br />
+              کد همگانی دمو: <b dir="ltr" className="font-mono tracking-widest text-ink">00000</b> (با هر شماره‌ی عضو کار می‌کند).
+            </>
+          )}
           <br />
           سوپر ادمین <span dir="ltr">09120000000</span> · ادمین شعبه <span dir="ltr">09120000001</span>
         </p>

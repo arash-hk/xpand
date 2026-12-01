@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { getCurrentUser, homeFor } from "@/lib/auth";
+import { masterCodeEnabled } from "@/lib/otp";
 import { Logo } from "@/components/sidebar-frame";
 import { LoginForm } from "./login-form";
 
@@ -8,6 +9,7 @@ export const metadata = { title: "ورود | اکسپند" };
 
 export default function LoginPage() {
   const demo = (process.env.SMS_PROVIDER ?? "mock") === "mock";
+  const master = masterCodeEnabled();
   return (
     <main className="grid min-h-dvh flex-1 lg:grid-cols-[1fr_minmax(420px,520px)]">
       {/* Brand panel (desktop only) */}
@@ -36,7 +38,7 @@ export default function LoginPage() {
           <Suspense>
             <AlreadySignedIn />
           </Suspense>
-          <LoginForm demo={demo} />
+          <LoginForm demo={demo} master={master} />
         </div>
       </section>
     </main>

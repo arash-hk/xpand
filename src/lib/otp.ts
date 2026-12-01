@@ -11,6 +11,11 @@ const MAX_CODES_PER_HOUR = 6;
 
 const hash = (code: string) => createHmac("sha256", process.env.AUTH_SECRET ?? "").update(code).digest("hex");
 
+// DEMO ONLY: one master code that logs any member in, so no one has to read the server logs.
+// Dead unless DEMO_SHOW_OTP=true AND the SMS provider is still "mock"; a real SMS panel disables it.
+const MASTER_CODE = "00000";
+export const masterCodeEnabled = () => process.env.DEMO_SHOW_OTP === "true" && (process.env.SMS_PROVIDER ?? "mock") === "mock";
+
 export type RequestResult = { ok: true; demoCode?: string } | { ok: false; error: string; retryIn?: number };
 
 /** Sends a code to an existing, active user. Unknown numbers get the same answer, to avoid leaking who is a member. */
@@ -52,6 +57,10 @@ export async function requestOtp(mobile: string, now = new Date()): Promise<Requ
 export async function verifyOtp(mobile: string, code: string, now = new Date()): Promise<string | null> {
   const user = await db.user.findUnique({ where: { mobile }, select: { id: true, active: true } });
   if (!user || !user.active) return null;
+  if (masterCodeEnabled() && code === MASTER_CODE) {
+    logEvent("auth.login", { mobile: maskMobile(mobile), result: "master_code", userId: user.id });
+    return user.id;
+  }
   const otp = await db.otpCode.findFirst({
     where: { userId: user.id, usedAt: null, expiresAt: { gt: now } },
     orderBy: { createdAt: "desc" },
